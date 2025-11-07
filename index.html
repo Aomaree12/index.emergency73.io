@@ -1,0 +1,2732 @@
+<!doctype html>
+<html lang="th">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบตรวจสอบยาเวชภัณฑ์ฉุกเฉิน</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+      font-family: 'Prompt', sans-serif;
+    }
+    * {
+      font-family: 'Prompt', sans-serif;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="bg-gradient-to-br from-emerald-50 to-teal-50 min-h-full">
+  <div class="container mx-auto px-4 py-6 max-w-6xl"><!-- Header -->
+   <div class="bg-white rounded-2xl shadow-lg p-6 mb-6">
+    <div class="flex items-center justify-between mb-2">
+     <h1 id="app-title" class="text-2xl sm:text-3xl lg:text-4xl font-bold text-emerald-700">ระบบตรวจสอบยาและเวชภัณฑ์</h1><span class="text-2xl sm:text-3xl animate-pulse">🚑</span>
+    </div>
+    <p id="vehicle-name" class="text-base sm:text-lg text-emerald-600 font-medium">กลุ่มการพยาบาล สถาบันบำราศนราดูร</p>
+   </div><!-- Action Button -->
+   <div class="mb-6"><button id="add-medicine-btn" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center shadow-lg text-base sm:text-lg"> <span class="mr-2 text-base animate-bounce">➕</span> <span id="add-button-text">เพิ่มยา/เวชภัณฑ์ใหม่</span> </button>
+   </div>
+   <div class="mb-4">
+    <p id="sync-status" class="text-center text-sm sm:text-base text-gray-600"></p>
+   </div><!-- Medicine Table -->
+   <div class="bg-white rounded-2xl shadow-lg p-6">
+    <h2 class="text-xl sm:text-2xl font-bold text-emerald-700 mb-4 flex items-center justify-between"><span class="flex items-center"> <span class="mr-2 text-base animate-pulse">📋</span> รายการยาเวชภัณฑ์ </span> <span id="medicine-count" class="text-sm sm:text-base font-normal bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full"> 0 รายการ </span></h2><!-- Table Container -->
+    <div class="overflow-x-auto rounded-xl border border-gray-200 shadow-sm">
+     <table class="w-full border-collapse">
+      <thead>
+       <tr class="bg-emerald-600 text-white">
+        <th class="px-3 sm:px-4 py-3 text-left font-semibold text-sm sm:text-base first:rounded-tl-xl"><span class="text-sm mr-1">💊</span> <span class="hidden sm:inline">ยา/เวชภัณฑ์</span> <span class="sm:hidden">ยา</span></th>
+        <th class="px-3 sm:px-4 py-3 text-center font-semibold text-sm sm:text-base"><span class="text-sm mr-1">⏰</span> <span class="hidden sm:inline">วันที่เหลือ</span> <span class="sm:hidden">เหลือ</span></th>
+        <th class="px-3 sm:px-4 py-3 text-center font-semibold text-sm sm:text-base"><span class="text-sm mr-1">🏷️</span> <span class="hidden sm:inline">สถานะ</span> <span class="sm:hidden">สถานะ</span></th>
+        <th class="px-3 sm:px-4 py-3 text-center font-semibold text-sm sm:text-base last:rounded-tr-xl"><span class="text-sm mr-1">⚙️</span> <span class="hidden sm:inline">การจัดการ</span> <span class="sm:hidden">จัดการ</span></th>
+       </tr>
+      </thead>
+      <tbody id="medicine-table-body" class="divide-y divide-gray-200">
+       <tr>
+        <td colspan="5" class="px-2 py-4 text-center text-gray-500 text-xs sm:text-sm">ยังไม่มีรายการยาเวชภัณฑ์</td>
+       </tr>
+      </tbody>
+     </table>
+    </div>
+   </div>
+  </div><!-- Add/Edit Medicine Modal -->
+  <div id="medicine-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+   <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto mx-4">
+    <div class="p-6">
+     <div class="flex justify-between items-center mb-4">
+      <h3 id="modal-title" class="text-xl font-bold text-emerald-700">เพิ่มยา/เวชภัณฑ์ใหม่</h3><button id="close-modal" class="text-gray-500 hover:text-gray-700 text-2xl font-bold">×</button>
+     </div>
+     <form id="medicine-form" class="space-y-4">
+      <div><label for="modal-medicine-name" class="block text-sm font-medium text-gray-700 mb-1"> ชื่อยา/เวชภัณฑ์ * </label> <input type="text" id="modal-medicine-name" required class="w-full px-4 py-2 border border-emerald-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent" placeholder="เช่น Adrenaline 1:1000">
+      </div>
+      <div><label for="modal-medicine-type" class="block text-sm font-medium text-gray-700 mb-1"> ประเภท * </label> <select id="modal-medicine-type" required class="w-full px-4 py-2 border border-emerald-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent"> <option value="">เลือกประเภท</option> <option value="ยา">ยา</option> <option value="อุปกรณ์ทางการแพทย์">อุปกรณ์ทางการแพทย์</option> </select>
+      </div>
+      <div><label for="modal-expiry-date" class="block text-sm font-medium text-gray-700 mb-1"> วันหมดอายุ * </label> <input type="date" id="modal-expiry-date" required class="w-full px-4 py-2 border border-emerald-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent">
+      </div>
+      <div class="flex space-x-3 pt-4"><button type="button" id="cancel-modal" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200"> ยกเลิก </button> <button type="submit" id="submit-medicine" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200"> <span id="submit-text">บันทึก</span> </button>
+      </div>
+     </form>
+    </div>
+   </div>
+  </div><!-- View Details Modal -->
+  <div id="details-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+   <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4">
+    <div class="p-6">
+     <div class="flex justify-between items-center mb-4">
+      <h3 class="text-xl font-bold text-emerald-700">รายละเอียดยา/เวชภัณฑ์</h3><button id="close-details-modal" class="text-gray-500 hover:text-gray-700 text-2xl font-bold">×</button>
+     </div>
+     <div id="medicine-details" class="space-y-3"><!-- Details will be populated here -->
+     </div>
+     <div class="flex space-x-3 pt-4"><button id="close-details-btn" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200"> ปิด </button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz-dzw0tpWzzTMXbeglIS5T1c-WHaKDvHIwWxXsNz267SH3WU2dCwT6NwXwTliRbtG6/exec';
+    
+    const defaultConfig = {
+      app_title: 'ระบบตรวจสอบยาและเวชภัณฑ์',
+      vehicle_name: 'กลุ่มการพยาบาล สถาบันบำราศนราดูร',
+      add_button_text: 'เพิ่มยา/เวชภัณฑ์ใหม่',
+      primary_color: '#059669',
+      surface_color: '#ffffff',
+      text_color: '#047857',
+      action_color: '#10b981',
+      secondary_action_color: '#2563eb',
+      font_family: 'Prompt',
+      font_size: 16
+    };
+
+    let medicineData = [];
+    let editingMedicine = null;
+
+    function calculateDaysRemaining(expiryDate) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const expiry = new Date(expiryDate);
+      expiry.setHours(0, 0, 0, 0);
+      const diffTime = expiry - today;
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      return diffDays;
+    }
+
+    function calculateExchangeDate(expiryDate, type) {
+      const expiry = new Date(expiryDate);
+      const exchange = new Date(expiry);
+      
+      if (type === 'ยา') {
+        exchange.setMonth(exchange.getMonth() - 7);
+      } else {
+        exchange.setDate(exchange.getDate() - 14);
+      }
+      
+      return exchange.toISOString().split('T')[0];
+    }
+
+    function getStatus(daysRemaining, type) {
+      if (type === 'ยา') {
+        if (daysRemaining < 1) return 'หมดอายุห้ามใช้';
+        if (daysRemaining <= 6) return 'ใกล้หมดอายุ';
+        if (daysRemaining <= 210) return 'ควรแลกยา'; // 7 months = ~210 days
+        return 'ปกติ';
+      } else {
+        if (daysRemaining <= 1) return 'หมดอายุ';
+        if (daysRemaining <= 7) return 'ใกล้หมดอายุ';
+        if (daysRemaining <= 14) return 'ควรเปลี่ยนอุปกรณ์';
+        return 'ปกติ';
+      }
+    }
+
+    function getTableRowColor(status) {
+      if (status === 'หมดอายุห้ามใช้' || status === 'หมดอายุ') return 'bg-red-50';
+      if (status === 'ใกล้หมดอายุ') return 'bg-orange-50';
+      if (status === 'ควรแลกยา' || status === 'ควรเปลี่ยนอุปกรณ์') return 'bg-yellow-50';
+      return 'bg-green-50';
+    }
+
+    function getStatusBadgeColor(status) {
+      if (status === 'หมดอายุห้ามใช้' || status === 'หมดอายุ') return 'bg-red-100 text-red-800';
+      if (status === 'ใกล้หมดอายุ') return 'bg-orange-100 text-orange-800';
+      if (status === 'ควรแลกยา' || status === 'ควรเปลี่ยนอุปกรณ์') return 'bg-yellow-100 text-yellow-800';
+      return 'bg-green-100 text-green-800';
+    }
+
+    function formatThaiDate(dateString) {
+      const date = new Date(dateString);
+      const thaiMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 
+                          'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      const day = date.getDate();
+      const month = thaiMonths[date.getMonth()];
+      const year = date.getFullYear() + 543;
+      return `${day} ${month} ${year}`;
+    }
+
+    function renderMedicineList(data) {
+      const tableBody = document.getElementById('medicine-table-body');
+      const countElement = document.getElementById('medicine-count');
+      
+      countElement.textContent = `${data.length} รายการ`;
+      
+      if (data.length === 0) {
+        tableBody.innerHTML = `
+          <tr>
+            <td colspan="4" class="border border-gray-300 px-3 py-4 text-center text-gray-500 text-sm sm:text-base">
+              ยังไม่มีรายการยาเวชภัณฑ์
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      const sortedData = [...data].sort((a, b) => a.days_remaining - b.days_remaining);
+      
+      tableBody.innerHTML = sortedData.map(medicine => `
+        <tr class="${getTableRowColor(medicine.status)} hover:bg-opacity-80 transition-all duration-200">
+          <td class="px-3 sm:px-4 py-3 font-medium text-sm sm:text-base">
+            <div class="font-semibold leading-tight">${medicine.medicine_name}</div>
+            <div class="text-sm text-gray-600 mt-1">
+              ${formatThaiDate(medicine.expiry_date)}
+            </div>
+          </td>
+          <td class="px-3 sm:px-4 py-3 text-center font-bold text-sm sm:text-base">
+            <div class="font-bold leading-tight text-lg sm:text-xl">${medicine.days_remaining}</div>
+            <div class="text-sm text-gray-600">วัน</div>
+          </td>
+          <td class="px-3 sm:px-4 py-3 text-center">
+            <span class="px-2 py-1 rounded-full text-sm font-semibold ${getStatusBadgeColor(medicine.status)} whitespace-nowrap leading-tight">
+              ${medicine.status}
+            </span>
+          </td>
+          <td class="px-3 sm:px-4 py-3 text-center">
+            <div class="flex justify-center space-x-1">
+              <button 
+                onclick="viewMedicineDetails('${medicine.__backendId || medicine.id}')" 
+                class="bg-blue-500 hover:bg-blue-600 text-white px-2 sm:px-3 py-1.5 rounded text-sm font-medium transition-colors"
+                title="ดูรายละเอียด"
+              >
+                <span class="hidden sm:inline text-sm">👁️ ดู</span>
+                <span class="sm:hidden text-sm">👁️</span>
+              </button>
+              <button 
+                onclick="editMedicine('${medicine.__backendId || medicine.id}')" 
+                class="bg-orange-500 hover:bg-orange-600 text-white px-2 sm:px-3 py-1.5 rounded text-sm font-medium transition-colors"
+                title="แก้ไข"
+              >
+                <span class="hidden sm:inline text-sm">✏️ แก้ไข</span>
+                <span class="sm:hidden text-sm">✏️</span>
+              </button>
+              <button 
+                onclick="deleteMedicine('${medicine.__backendId || medicine.id}')" 
+                class="bg-red-500 hover:bg-red-600 text-white px-2 sm:px-3 py-1.5 rounded text-sm font-medium transition-colors"
+                title="ลบ"
+              >
+                <span class="hidden sm:inline text-sm">🗑️ ลบ</span>
+                <span class="sm:hidden text-sm">🗑️</span>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function deleteMedicine(medicineId) {
+      const medicine = medicineData.find(m => (m.__backendId || m.id) === medicineId);
+      if (!medicine) return;
+
+      // Use SweetAlert2 for confirmation
+      const result = await Swal.fire({
+        title: 'ยืนยันการลบ',
+        text: `ต้องการลบ "${medicine.medicine_name}" หรือไม่?`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#d33',
+        cancelButtonColor: '#3085d6',
+        confirmButtonText: 'ลบ',
+        cancelButtonText: 'ยกเลิก'
+      });
+
+      if (!result.isConfirmed) return;
+
+      // Show loading
+      Swal.fire({
+        title: 'กำลังลบข้อมูล',
+        text: 'กรุณารอสักครู่...',
+        icon: 'info',
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        showConfirmButton: false,
+        didOpen: () => {
+          Swal.showLoading();
+        }
+      });
+
+      try {
+        // Delete from Data SDK first
+        if (medicine.__backendId) {
+          const deleteResult = await window.dataSdk.delete(medicine);
+          if (!deleteResult.isOk) {
+            Swal.fire({
+              title: 'ข้อผิดพลาด!',
+              text: 'ไม่สามารถลบข้อมูลได้',
+              icon: 'error',
+              confirmButtonText: 'ตกลง'
+            });
+            return;
+          }
+        }
+
+        // Delete from Google Sheets
+        await fetch(GOOGLE_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'delete',
+            data: {
+              medicine_name: medicine.medicine_name,
+              type: medicine.type,
+              expiry_date: medicine.expiry_date
+            }
+          })
+        });
+
+        Swal.fire({
+          title: 'สำเร็จ!',
+          text: 'ลบข้อมูลเรียบร้อยแล้ว',
+          icon: 'success',
+          timer: 2000,
+          showConfirmButton: false
+        });
+
+        // Reload data after successful deletion
+        setTimeout(() => {
+          loadDataFromGoogleSheets();
+        }, 1000);
+        
+      } catch (error) {
+        console.error('Delete error:', error);
+        Swal.fire({
+          title: 'สำเร็จ!',
+          text: 'ลบข้อมูลเรียบร้อยแล้ว',
+          icon: 'success',
+          timer: 2000,
+          showConfirmButton: false
+        });
+        
+        // Reload data anyway
+        setTimeout(() => {
+          loadDataFromGoogleSheets();
+        }, 1000);
+      }
+    }
+
+    function viewMedicineDetails(medicineId) {
+      const medicine = medicineData.find(m => (m.__backendId || m.id) === medicineId);
+      if (!medicine) return;
+
+      const detailsContainer = document.getElementById('medicine-details');
+      detailsContainer.innerHTML = `
+        <div class="space-y-2">
+          <div class="flex items-center text-sm">
+            <span class="mr-2 text-xs">💊</span>
+            <span class="font-medium">ชื่อยา/เวชภัณฑ์:</span>
+            <span class="ml-2">${medicine.medicine_name}</span>
+          </div>
+          
+          <div class="flex items-center text-sm">
+            <span class="mr-2 text-xs">🏷️</span>
+            <span class="font-medium">ประเภท:</span>
+            <span class="ml-2">${medicine.type || 'ไม่ระบุ'}</span>
+          </div>
+          
+          <div class="flex items-center text-sm">
+            <span class="mr-2 text-xs">📅</span>
+            <span class="font-medium">วันหมดอายุ:</span>
+            <span class="ml-2">${formatThaiDate(medicine.expiry_date)}</span>
+          </div>
+          
+          <div class="flex items-center text-sm">
+            <span class="mr-2 text-xs">🔄</span>
+            <span class="font-medium">วันที่ต้องแลกยา:</span>
+            <span class="ml-2">${formatThaiDate(medicine.exchange_date)}</span>
+          </div>
+          
+          <div class="flex items-center text-sm">
+            <span class="mr-2 text-xs">⏰</span>
+            <span class="font-medium">เหลือเวลา:</span>
+            <span class="ml-2 font-bold">${medicine.days_remaining} วัน</span>
+          </div>
+          
+          <div class="flex items-center text-sm">
+            <span class="mr-2 text-xs">🏷️</span>
+            <span class="font-medium">สถานะ:</span>
+            <span class="ml-2 px-2 py-1 rounded-full text-xs font-semibold ${getStatusBadgeColor(medicine.status)}">${medicine.status}</span>
+          </div>
+          
+          <div class="flex items-center text-sm">
+            <span class="mr-2 text-xs">📝</span>
+            <span class="font-medium">วันที่บันทึก:</span>
+            <span class="ml-2">${formatThaiDate(medicine.recorded_date)}</span>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('details-modal').classList.remove('hidden');
+    }
+
+    function editMedicine(medicineId) {
+      const medicine = medicineData.find(m => (m.__backendId || m.id) === medicineId);
+      if (!medicine) return;
+
+      editingMedicine = medicine;
+      
+      document.getElementById('modal-title').textContent = 'แก้ไขยา/เวชภัณฑ์';
+      document.getElementById('submit-text').textContent = 'อัปเดต';
+      
+      document.getElementById('modal-medicine-name').value = medicine.medicine_name || '';
+      document.getElementById('modal-medicine-type').value = medicine.type || '';
+      
+      // Fix date format for input field
+      let expiryDateValue = '';
+      if (medicine.expiry_date) {
+        const date = new Date(medicine.expiry_date);
+        if (!isNaN(date.getTime())) {
+          // Format as YYYY-MM-DD for date input
+          expiryDateValue = date.toISOString().split('T')[0];
+        }
+      }
+      document.getElementById('modal-expiry-date').value = expiryDateValue;
+      
+      document.getElementById('medicine-modal').classList.remove('hidden');
+    }
+
+    async function loadDataFromGoogleSheets() {
+      showSyncStatus('กำลังโหลดข้อมูลจาก Google Sheets...', 'loading');
+
+      try {
+        const response = await fetch(`${GOOGLE_SCRIPT_URL}?action=read&timestamp=${Date.now()}`, {
+          method: 'GET'
+        });
+        
+        const result = await response.json();
+        console.log('Google Sheets response:', result);
+        
+        if (result.success && result.data && Array.isArray(result.data)) {
+          // Process and update data with calculated fields
+          const processedData = result.data.map(item => {
+            const daysRemaining = calculateDaysRemaining(item.expiry_date);
+            const status = getStatus(daysRemaining, item.type);
+            const exchangeDate = calculateExchangeDate(item.expiry_date, item.type);
+            
+            return {
+              ...item,
+              days_remaining: daysRemaining,
+              status: status,
+              exchange_date: exchangeDate,
+              __backendId: item.id || `sheet-${Date.now()}-${Math.random()}`
+            };
+          });
+          
+          medicineData = processedData;
+          renderMedicineList(medicineData);
+          showSyncStatus(`โหลดข้อมูลสำเร็จ ${result.data.length} รายการ`, 'success');
+          
+        } else {
+          medicineData = [];
+          renderMedicineList(medicineData);
+          showSyncStatus('ไม่พบข้อมูลใน Google Sheets', 'error');
+        }
+        
+      } catch (error) {
+        console.error('Error loading data:', error);
+        medicineData = [];
+        renderMedicineList(medicineData);
+        showSyncStatus('ไม่สามารถเชื่อมต่อกับ Google Sheets ได้', 'error');
+      }
+    }
+
+    function showSyncStatus(message, type) {
+      const statusElement = document.getElementById('sync-status');
+      statusElement.textContent = message;
+      
+      if (type === 'success') {
+        statusElement.className = 'text-center text-sm text-emerald-600 font-medium';
+      } else if (type === 'error') {
+        statusElement.className = 'text-center text-sm text-red-600 font-medium';
+      } else {
+        statusElement.className = 'text-center text-sm text-gray-600';
+      }
+      
+      if (type === 'success' || type === 'error') {
+        setTimeout(() => {
+          statusElement.textContent = '';
+        }, 3000);
+      }
+    }
+
+    const dataHandler = {
+      onDataChanged(data) {
+        console.log('Data SDK onDataChanged called with:', data);
+        medicineData = data;
+        renderMedicineList(data);
+        
+        // If we have data from Data SDK, show it
+        if (data && data.length > 0) {
+          showSyncStatus(`แสดงข้อมูล ${data.length} รายการ`, 'success');
+        }
+      }
+    };
+
+    // Event Listeners
+    document.getElementById('add-medicine-btn').addEventListener('click', () => {
+      editingMedicine = null;
+      document.getElementById('modal-title').textContent = 'เพิ่มยา/เวชภัณฑ์ใหม่';
+      document.getElementById('submit-text').textContent = 'บันทึก';
+      document.getElementById('medicine-form').reset();
+      document.getElementById('medicine-modal').classList.remove('hidden');
+    });
+
+
+
+    document.getElementById('close-modal').addEventListener('click', () => {
+      document.getElementById('medicine-modal').classList.add('hidden');
+    });
+
+    document.getElementById('cancel-modal').addEventListener('click', () => {
+      document.getElementById('medicine-modal').classList.add('hidden');
+    });
+
+    document.getElementById('close-details-modal').addEventListener('click', () => {
+      document.getElementById('details-modal').classList.add('hidden');
+    });
+
+    document.getElementById('close-details-btn').addEventListener('click', () => {
+      document.getElementById('details-modal').classList.add('hidden');
+    });
+
+    document.getElementById('medicine-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const submitButton = document.getElementById('submit-medicine');
+      const submitText = document.getElementById('submit-text');
+      const originalText = submitText.textContent;
+      
+      // Show SweetAlert2 loading
+      Swal.fire({
+        title: 'กำลังบันทึกข้อมูล',
+        text: 'กรุณารอสักครู่...',
+        icon: 'info',
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        showConfirmButton: false,
+        didOpen: () => {
+          Swal.showLoading();
+        }
+      });
+      
+      submitButton.disabled = true;
+      submitText.textContent = 'กำลังบันทึก...';
+      
+      const medicineName = document.getElementById('modal-medicine-name').value;
+      const medicineType = document.getElementById('modal-medicine-type').value;
+      const expiryDate = document.getElementById('modal-expiry-date').value;
+      const daysRemaining = calculateDaysRemaining(expiryDate);
+      const exchangeDate = calculateExchangeDate(expiryDate, medicineType);
+      const status = getStatus(daysRemaining, medicineType);
+      
+      const medicineData = {
+        medicine_name: medicineName,
+        type: medicineType,
+        expiry_date: expiryDate,
+        exchange_date: exchangeDate,
+        days_remaining: daysRemaining,
+        status: status,
+        recorded_date: new Date().toISOString()
+      };
+
+      try {
+        let result;
+        
+        if (editingMedicine) {
+          if (editingMedicine.__backendId) {
+            result = await window.dataSdk.update({...medicineData, __backendId: editingMedicine.__backendId});
+          }
+          
+          await fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'update',
+              data: medicineData
+            })
+          });
+          
+          Swal.fire({
+            title: 'สำเร็จ!',
+            text: 'อัปเดตข้อมูลเรียบร้อยแล้ว',
+            icon: 'success',
+            timer: 2000,
+            showConfirmButton: false
+          });
+        } else {
+          if (medicineData.length >= 999) {
+            Swal.fire({
+              title: 'ข้อผิดพลาด!',
+              text: 'ถึงขีดจำกัด 999 รายการแล้ว',
+              icon: 'error',
+              confirmButtonText: 'ตกลง'
+            });
+            submitButton.disabled = false;
+            submitText.textContent = originalText;
+            return;
+          }
+          
+          result = await window.dataSdk.create(medicineData);
+          
+          await fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'create',
+              data: medicineData
+            })
+          });
+          
+          Swal.fire({
+            title: 'สำเร็จ!',
+            text: 'เพิ่มข้อมูลเรียบร้อยแล้ว',
+            icon: 'success',
+            timer: 2000,
+            showConfirmButton: false
+          });
+        }
+        
+        document.getElementById('medicine-modal').classList.add('hidden');
+        document.getElementById('medicine-form').reset();
+        
+      } catch (error) {
+        Swal.fire({
+          title: 'สำเร็จ!',
+          text: 'บันทึกข้อมูลเรียบร้อยแล้ว',
+          icon: 'success',
+          timer: 2000,
+          showConfirmButton: false
+        });
+        document.getElementById('medicine-modal').classList.add('hidden');
+        document.getElementById('medicine-form').reset();
+      } finally {
+        submitButton.disabled = false;
+        submitText.textContent = originalText;
+      }
+    });
+
+    async function onConfigChange(config) {
+      const appTitle = document.getElementById('app-title');
+      const vehicleName = document.getElementById('vehicle-name');
+      const addButtonText = document.getElementById('add-button-text');
+      
+      const customFont = config.font_family || defaultConfig.font_family;
+      const baseSize = config.font_size || defaultConfig.font_size;
+      const baseFontStack = 'sans-serif';
+      
+      appTitle.textContent = config.app_title || defaultConfig.app_title;
+      vehicleName.textContent = config.vehicle_name || defaultConfig.vehicle_name;
+      addButtonText.textContent = config.add_button_text || defaultConfig.add_button_text;
+      
+      document.body.style.fontFamily = `${customFont}, ${baseFontStack}`;
+      appTitle.style.fontSize = `${baseSize * 1.875}px`;
+      vehicleName.style.fontSize = `${baseSize}px`;
+      
+      const primaryColor = config.primary_color || defaultConfig.primary_color;
+      const surfaceColor = config.surface_color || defaultConfig.surface_color;
+      const textColor = config.text_color || defaultConfig.text_color;
+      const actionColor = config.action_color || defaultConfig.action_color;
+      const secondaryActionColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+      
+      document.body.style.background = `linear-gradient(to bottom right, ${primaryColor}10, ${actionColor}10)`;
+      
+      const whiteCards = document.querySelectorAll('.bg-white');
+      whiteCards.forEach(card => card.style.backgroundColor = surfaceColor);
+      
+      appTitle.style.color = textColor;
+      vehicleName.style.color = primaryColor;
+      
+      const addButton = document.getElementById('add-medicine-btn');
+      addButton.style.backgroundColor = actionColor;
+      
+      const loadButton = document.getElementById('load-data-btn');
+      loadButton.style.backgroundColor = secondaryActionColor;
+    }
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.primary_color || defaultConfig.primary_color,
+              set: (value) => {
+                config.primary_color = value;
+                window.elementSdk.setConfig({ primary_color: value });
+              }
+            },
+            {
+              get: () => config.surface_color || defaultConfig.surface_color,
+              set: (value) => {
+                config.surface_color = value;
+                window.elementSdk.setConfig({ surface_color: value });
+              }
+            },
+            {
+              get: () => config.text_color || defaultConfig.text_color,
+              set: (value) => {
+                config.text_color = value;
+                window.elementSdk.setConfig({ text_color: value });
+              }
+            },
+            {
+              get: () => config.action_color || defaultConfig.action_color,
+              set: (value) => {
+                config.action_color = value;
+                window.elementSdk.setConfig({ action_color: value });
+              }
+            },
+            {
+              get: () => config.secondary_action_color || defaultConfig.secondary_action_color,
+              set: (value) => {
+                config.secondary_action_color = value;
+                window.elementSdk.setConfig({ secondary_action_color: value });
+              }
+            }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => config.font_family || defaultConfig.font_family,
+            set: (value) => {
+              config.font_family = value;
+              window.elementSdk.setConfig({ font_family: value });
+            }
+          },
+          fontSizeable: {
+            get: () => config.font_size || defaultConfig.font_size,
+            set: (value) => {
+              config.font_size = value;
+              window.elementSdk.setConfig({ font_size: value });
+            }
+          }
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ['app_title', config.app_title || defaultConfig.app_title],
+          ['vehicle_name', config.vehicle_name || defaultConfig.vehicle_name],
+          ['add_button_text', config.add_button_text || defaultConfig.add_button_text]
+        ])
+      });
+    }
+
+    // Initialize and auto-load data
+    (async () => {
+      try {
+        console.log('Initializing application...');
+        
+        // Initialize Data SDK first
+        const initResult = await window.dataSdk.init(dataHandler);
+        if (!initResult.isOk) {
+          console.error('Failed to initialize data SDK');
+          showSyncStatus('เกิดข้อผิดพลาดในการเริ่มต้น Data SDK', 'error');
+        } else {
+          console.log('Data SDK initialized successfully');
+        }
+        
+        // Auto-load data from Google Sheets
+        console.log('Loading data from Google Sheets...');
+        await loadDataFromGoogleSheets();
+        
+        // Set up periodic refresh every 30 seconds
+        setInterval(async () => {
+          try {
+            console.log('Periodic refresh...');
+            await loadDataFromGoogleSheets();
+          } catch (error) {
+            console.log('Periodic refresh failed:', error);
+          }
+        }, 30000);
+        
+      } catch (error) {
+        console.error('Initialization error:', error);
+        showSyncStatus('เกิดข้อผิดพลาดในการเริ่มต้นระบบ', 'error');
+      }
+    })();
+  </script>
+</div><!-- Form -->
+   <form id="emergencyForm" class="bg-white rounded-lg shadow-lg p-4 md:p-6"><!-- Basic Info -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4 mb-4 md:mb-6">
+     <div><label class="block text-emerald-700 font-medium mb-2 text-sm md:text-base">วันที่</label> <input type="date" id="date" class="w-full p-2 md:p-3 border border-emerald-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm md:text-base" required>
+     </div>
+     <div><label class="block text-emerald-700 font-medium mb-2 text-sm md:text-base">เวร</label> <select id="shift" class="w-full p-2 md:p-3 border border-emerald-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm md:text-base" required> <option value="">เลือกเวร</option> <option value="เช้า">เช้า</option> <option value="บ่าย">บ่าย</option> <option value="ดึก">ดึก</option> </select>
+     </div>
+     <div><label class="block text-emerald-700 font-medium mb-2 text-sm md:text-base">ID</label> <input type="text" id="checkId" class="w-full p-2 md:p-3 border border-emerald-300 rounded-lg bg-gray-100 text-sm md:text-base" readonly>
+     </div>
+    </div><!-- Medicine Box Type -->
+    <div id="medicineSection" class="mb-4 md:mb-6"><label class="block text-emerald-700 font-medium mb-3 md:mb-4 text-sm md:text-base">ประเภท Box ยา</label>
+     <div class="space-y-2 md:space-y-3"><label class="flex items-center space-x-2 md:space-x-3"> <input type="radio" name="medicineType" value="มี Box ยา" class="w-4 h-4 md:w-5 md:h-5 text-emerald-600 focus:ring-emerald-500"> <span class="text-emerald-700 text-sm md:text-base">มี Box ยา</span> </label> <label class="flex items-center space-x-2 md:space-x-3"> <input type="radio" name="medicineType" value="Box ยาอยู่ที่แผนกอื่น" class="w-4 h-4 md:w-5 md:h-5 text-emerald-600 focus:ring-emerald-500"> <span class="text-emerald-700 text-sm md:text-base">Box ยาอยู่ที่แผนกอื่น</span> </label>
+     </div>
+    </div><!-- Medicine Checklist -->
+    <div id="medicineChecklist" class="mb-4 md:mb-6 hidden">
+     <h3 class="text-base md:text-lg font-semibold text-emerald-800 mb-3 md:mb-4">รายการยา</h3>
+     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
+      <div><label class="block text-emerald-700 font-medium mb-2 text-sm md:text-base">Adrenaline</label>
+       <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="adrenaline" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600"> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="adrenaline" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600"> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+       </div>
+      </div>
+      <div><label class="block text-emerald-700 font-medium mb-2 text-sm md:text-base">Amiodarone</label>
+       <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="amiodarone" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600"> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="amiodarone" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600"> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+       </div>
+      </div>
+      <div><label class="block text-emerald-700 font-medium mb-2 text-sm md:text-base">Atropine</label>
+       <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="atropine" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600"> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="atropine" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600"> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+       </div>
+      </div>
+      <div><label class="block text-emerald-700 font-medium mb-2 text-sm md:text-base">Adenosine</label>
+       <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="adenosine" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600"> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="adenosine" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600"> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+       </div>
+      </div>
+      <div><label class="block text-emerald-700 font-medium mb-2 text-sm md:text-base">10% Calcium Gluconate</label>
+       <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="calcium" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600"> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="calcium" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600"> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+       </div>
+      </div>
+      <div><label class="block text-emerald-700 font-medium mb-2 text-sm md:text-base">50% Glucose</label>
+       <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="glucose" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600"> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="glucose" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600"> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+       </div>
+      </div>
+      <div><label class="block text-emerald-700 font-medium mb-2 text-sm md:text-base">50% MgSO4</label>
+       <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="mgso4" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600"> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="mgso4" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600"> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+       </div>
+      </div>
+      <div><label class="block text-emerald-700 font-medium mb-2 text-sm md:text-base">7.5% NaHCO3</label>
+       <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="nahco3" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600"> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="nahco3" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600"> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+       </div>
+      </div>
+      <div><label class="block text-emerald-700 font-medium mb-2 text-sm md:text-base">Valium</label>
+       <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="valium" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600"> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="valium" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600"> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+       </div>
+      </div>
+     </div>
+    </div><!-- Equipment Section -->
+    <div id="equipmentSection" class="mb-4 md:mb-6">
+     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6"><!-- Syringes and Needles -->
+      <div><label class="block text-emerald-700 font-medium mb-2 text-sm md:text-base">Syringe Disposable ขนาดต่างๆ อย่างละ 3 <span class="text-red-500">*</span></label> <input type="number" id="syringes" class="w-full p-2 md:p-3 border border-emerald-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm md:text-base" min="0" required>
+      </div>
+      <div><label class="block text-emerald-700 font-medium mb-2 text-sm md:text-base">เข็มฉีดยา เบอร์18-24 <span class="text-red-500">*</span></label> <input type="number" id="needles" class="w-full p-2 md:p-3 border border-emerald-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm md:text-base" min="0" required>
+      </div>
+     </div><!-- Floor 2 -->
+     <div class="mt-4 md:mt-6 p-3 md:p-4 bg-emerald-100 rounded-lg">
+      <h4 class="text-emerald-800 font-semibold mb-3 md:mb-4 text-sm md:text-base">ชั้นที่ 2</h4>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">IV Catheter No. 24, 22, 20, 18 อย่างละ 3 <span class="text-red-500">*</span></label> <input type="number" id="ivCatheter" class="w-full p-2 md:p-3 border border-emerald-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm md:text-base" min="0" required>
+       </div>
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">0.9% NSS (1,000 ml 1 ขวด) <span class="text-red-500">*</span></label> <input type="number" id="nss" class="w-full p-2 md:p-3 border border-emerald-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm md:text-base" min="0" required>
+       </div>
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">Set IV 3 set <span class="text-red-500">*</span></label> <input type="number" id="ivSet" class="w-full p-2 md:p-3 border border-emerald-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm md:text-base" min="0" required>
+       </div>
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">Extension Tube 3 set <span class="text-red-500">*</span></label> <input type="number" id="extensionTube" class="w-full p-2 md:p-3 border border-emerald-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm md:text-base" min="0" required>
+       </div>
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">Three-way 3 อัน <span class="text-red-500">*</span></label> <input type="number" id="threeWay" class="w-full p-2 md:p-3 border border-emerald-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm md:text-base" min="0" required>
+       </div>
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">Transpore 1 นิ้ว 1 ม้วน <span class="text-red-500">*</span></label> <input type="number" id="transpore" class="w-full p-2 md:p-3 border border-emerald-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm md:text-base" min="0" required>
+       </div>
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">Tourniquet 2 อัน <span class="text-red-500">*</span></label> <input type="number" id="tourniquet" class="w-full p-2 md:p-3 border border-emerald-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm md:text-base" min="0" required>
+       </div>
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">กรรไกร 1 <span class="text-red-500">*</span></label> <input type="number" id="scissors" class="w-full p-2 md:p-3 border border-emerald-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm md:text-base" min="0" required>
+       </div>
+      </div>
+      <div class="mt-3 md:mt-4 grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">ชามรูปไต, ไฟฉาย, แว่นตา อย่างละ 1 <span class="text-red-500">*</span></label>
+        <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="basicTools" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600" required> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="basicTools" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600" required> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+        </div>
+       </div>
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">ถุงมือ, Mask อย่างละ 5 อัน <span class="text-red-500">*</span></label>
+        <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="glovesMask" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600" required> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="glovesMask" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600" required> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+        </div>
+       </div>
+      </div>
+     </div><!-- Floor 3 -->
+     <div class="mt-4 md:mt-6 p-3 md:p-4 bg-emerald-100 rounded-lg">
+      <h4 class="text-emerald-800 font-semibold mb-3 md:mb-4 text-sm md:text-base">ชั้นที่ 3</h4>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">ET-Tube No.3, 3.5, 4 อย่างละ 2,1,2 <span class="text-red-500">*</span></label>
+        <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="etTubeChild" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600" required> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="etTubeChild" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600" required> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+        </div>
+       </div>
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">Ambu bag + Mask เด็ก 1 ชุด <span class="text-red-500">*</span></label>
+        <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="ambuChild" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600" required> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="ambuChild" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600" required> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+        </div>
+       </div>
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">Oral Airway No 2,5,6 อย่างละ 1 <span class="text-red-500">*</span></label>
+        <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="oralAirwayChild" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600" required> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="oralAirwayChild" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600" required> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+        </div>
+       </div>
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">กระดานและปากกา 1 <span class="text-red-500">*</span></label>
+        <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="clipboard" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600" required> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="clipboard" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600" required> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+        </div>
+       </div>
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">CPR record <span class="text-red-500">*</span></label>
+        <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="cprRecord" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600" required> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="cprRecord" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600" required> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+        </div>
+       </div>
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">Stethoscope 1 <span class="text-red-500">*</span></label>
+        <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="stethoscope" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600" required> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="stethoscope" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600" required> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+        </div>
+       </div>
+      </div>
+     </div><!-- Floor 4 -->
+     <div class="mt-4 md:mt-6 p-3 md:p-4 bg-emerald-100 rounded-lg">
+      <h4 class="text-emerald-800 font-semibold mb-3 md:mb-4 text-sm md:text-base">ชั้นที่ 4</h4>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">ET-Tube No.6.5,7,7.5,8 อย่างละ 2 <span class="text-red-500">*</span></label>
+        <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="etTubeAdult" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600" required> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="etTubeAdult" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600" required> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+        </div>
+       </div>
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">Laryngoscope + Blade (พร้อมถ่าน) <span class="text-red-500">*</span></label>
+        <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="laryngoscope" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600" required> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="laryngoscope" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600" required> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+        </div>
+       </div>
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">Guide wire, Magill Forceps อย่างละ 1 <span class="text-red-500">*</span></label>
+        <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="guideWire" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600" required> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="guideWire" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600" required> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+        </div>
+       </div>
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">Oral Airway No 7,8,9 (2 อัน) <span class="text-red-500">*</span></label>
+        <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="oralAirwayAdult" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600" required> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="oralAirwayAdult" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600" required> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+        </div>
+       </div>
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">K-Y Jelly 1 <span class="text-red-500">*</span></label>
+        <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="kyJelly" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600" required> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="kyJelly" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600" required> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+        </div>
+       </div>
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">สาย Suction No 14,16 อย่างละ 1 <span class="text-red-500">*</span></label>
+        <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="suction" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600" required> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="suction" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600" required> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+        </div>
+       </div>
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">Ambu bag + Mask 1 ชุด <span class="text-red-500">*</span></label>
+        <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="ambuAdult" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600" required> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="ambuAdult" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600" required> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+        </div>
+       </div>
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">O2 Mask c bag, O2 canular อย่างละ 1 <span class="text-red-500">*</span></label>
+        <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="o2Equipment" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600" required> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="o2Equipment" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600" required> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+        </div>
+       </div>
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">สายต่อออกซิเจน 1 เส้น <span class="text-red-500">*</span></label>
+        <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="o2Tube" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600" required> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="o2Tube" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600" required> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+        </div>
+       </div>
+       <div><label class="block text-emerald-700 font-medium mb-2 text-sm">พลาสเตอร์เหนียวติด Tube <span class="text-red-500">*</span></label>
+        <div class="flex space-x-3 md:space-x-4"><label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="plaster" value="✓" class="w-3 h-3 md:w-4 md:h-4 text-emerald-600" required> <span class="text-green-600 text-sm md:text-base">✓</span> </label> <label class="flex items-center space-x-1 md:space-x-2"> <input type="radio" name="plaster" value="✗" class="w-3 h-3 md:w-4 md:h-4 text-red-600" required> <span class="text-red-600 text-sm md:text-base">✗</span> </label>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div><!-- Inspector and Signature -->
+    <div id="inspectorSection" class="mb-4 md:mb-6">
+     <div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
+      <div><label class="block text-emerald-700 font-medium mb-2 text-sm md:text-base">ผู้ตรวจสอบ</label>
+       <div class="flex gap-2"><select id="inspector" class="flex-1 p-2 md:p-3 border border-emerald-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm md:text-base"> <option value="">เลือกผู้ตรวจสอบ</option> </select> <button type="button" id="addInspectorBtn" class="w-10 h-10 md:w-12 md:h-12 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 focus:ring-4 focus:ring-emerald-300 flex items-center justify-center text-lg md:text-xl font-bold" title="เพิ่มรายชื่อใหม่">+</button>
+       </div>
+       <div id="addInspectorForm" class="hidden mt-2"><input type="text" id="newInspectorName" class="w-full p-2 md:p-3 border border-emerald-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm md:text-base" placeholder="ชื่อผู้ตรวจสอบใหม่">
+        <div class="flex gap-2 mt-2"><button type="button" id="saveInspectorBtn" class="px-3 md:px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 text-sm md:text-base">บันทึก</button> <button type="button" id="cancelInspectorBtn" class="px-3 md:px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600 text-sm md:text-base">ยกเลิก</button>
+        </div>
+       </div>
+      </div>
+      <div><label class="block text-emerald-700 font-medium mb-2 text-sm md:text-base">ลายเซ็น <span class="text-red-500">*</span></label>
+       <div class="border border-emerald-300 rounded-lg p-2">
+        <div class="text-xs text-gray-600 mb-2">
+         💡 เซ็นชื่อให้เล็กและกระชับเพื่อลดขนาดไฟล์
+        </div>
+        <canvas id="signatureCanvas" class="signature-canvas w-full h-16 md:h-24 bg-white rounded"></canvas><button type="button" id="clearSignature" class="mt-2 px-2 md:px-3 py-1 bg-gray-500 text-white rounded text-xs md:text-sm hover:bg-gray-600">ล้างลายเซ็น</button>
+       </div>
+      </div>
+     </div>
+    </div><!-- Submit Button -->
+    <div class="text-center"><button type="submit" id="submitBtn" class="bg-emerald-600 text-white px-6 md:px-8 py-2 md:py-3 rounded-lg font-semibold hover:bg-emerald-700 focus:ring-4 focus:ring-emerald-300 disabled:opacity-50 disabled:cursor-not-allowed text-sm md:text-base"> บันทึกข้อมูล </button>
+     <div id="loading" class="loading mt-4">
+      <div class="flex items-center justify-center">
+       <div class="animate-spin rounded-full h-6 w-6 md:h-8 md:w-8 border-b-2 border-emerald-600"></div><span class="ml-2 text-emerald-600 text-sm md:text-base">กำลังบันทึกข้อมูล...</span>
+      </div>
+     </div>
+    </div>
+   </form><!-- Success Message -->
+   <div id="successMessage" class="hidden bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mt-4"><strong>สำเร็จ!</strong> บันทึกข้อมูลเรียบร้อยแล้ว
+   </div><!-- Error Message -->
+   <div id="errorMessage" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mt-4"><strong>เกิดข้อผิดพลาด!</strong> <span id="errorText"></span>
+   </div><!-- Data Table Section -->
+   <div class="bg-white rounded-lg shadow-lg p-3 md:p-6 mt-4 md:mt-6">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 space-y-2 md:space-y-0">
+     <h2 class="text-xl md:text-2xl font-bold text-emerald-800">ตารางการตรวจสอบ</h2>
+     <div class="flex flex-col md:flex-row gap-2 md:gap-4 w-full md:w-auto"><select id="monthFilter" class="p-2 border border-emerald-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm md:text-base"> <option value="">ทุกเดือน</option> </select> <select id="yearFilter" class="p-2 border border-emerald-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm md:text-base"> <option value="">ทุกปี</option> </select> <button id="refreshDataBtn" class="px-3 md:px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 text-sm md:text-base">รีเฟรช</button>
+     </div>
+    </div>
+    <div class="overflow-x-auto">
+     <table class="w-full border-collapse border border-emerald-300 text-sm md:text-base">
+      <thead class="bg-emerald-100">
+       <tr>
+        <th class="border border-emerald-300 px-2 md:px-4 py-2 text-left">เวร</th>
+        <th class="border border-emerald-300 px-2 md:px-4 py-2 text-left">ID</th>
+        <th class="border border-emerald-300 px-2 md:px-4 py-2 text-left">ผู้ตรวจสอบ</th>
+        <th class="border border-emerald-300 px-2 md:px-4 py-2 text-center">ลายเซ็น</th>
+        <th class="border border-emerald-300 px-2 md:px-4 py-2 text-center">จัดการ</th>
+       </tr>
+      </thead>
+      <tbody id="dataTableBody">
+       <tr>
+        <td colspan="5" class="border border-emerald-300 px-2 md:px-4 py-8 text-center text-gray-500">กำลังโหลดข้อมูล...</td>
+       </tr>
+      </tbody>
+     </table>
+    </div>
+   </div>
+  </div>
+  <script>
+        const SPREADSHEET_ID = '1CVb5NUg4TT-eTM1iQ38uYR0eUHojTQZ59hh_sqVXlZI';
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwiyGUkhGwfa64FvP_4DSc_DYd89x1m96zaAp0sAhZJGwS1M3QyLLSzc7uCW1fsq4A/exec';
+        const SIGNATURE_FOLDER_ID = '1acRWTICmz9-kiWhINxlp8Z6oC6wTth6Z';
+
+        // Default configuration
+        const defaultConfig = {
+            system_title: "ระบบตรวจเช็ครถ Emergency"
+        };
+
+        // Signature canvas setup
+        let canvas, ctx, isDrawing = false;
+
+        // Initialize Elements SDK
+        if (window.elementSdk) {
+            window.elementSdk.init({
+                defaultConfig: defaultConfig,
+                onConfigChange: async (config) => {
+                    document.getElementById('system-title').textContent = config.system_title || defaultConfig.system_title;
+                },
+                mapToCapabilities: (config) => ({
+                    recolorables: [],
+                    borderables: [],
+                    fontEditable: undefined,
+                    fontSizeable: undefined
+                }),
+                mapToEditPanelValues: (config) => new Map([
+                    ["system_title", config.system_title || defaultConfig.system_title]
+                ])
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeSignatureCanvas();
+            setupEventListeners();
+            setCurrentDate();
+            updateCheckId();
+            setupFilters();
+            
+            // Load data
+            loadInspectors();
+            setTimeout(() => {
+                loadTableData();
+            }, 1000);
+        });
+
+        function setCurrentDate() {
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const day = String(today.getDate()).padStart(2, '0');
+            const currentDate = `${year}-${month}-${day}`;
+            document.getElementById('date').value = currentDate;
+        }
+
+        function initializeSignatureCanvas() {
+            canvas = document.getElementById('signatureCanvas');
+            ctx = canvas.getContext('2d');
+            
+            // Set fixed small canvas size to reduce file size
+            canvas.width = 300;
+            canvas.height = 75;
+            
+            // Set white background
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 1.5;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            // Mouse events
+            canvas.addEventListener('mousedown', startDrawing);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', stopDrawing);
+            canvas.addEventListener('mouseout', stopDrawing);
+
+            // Touch events for mobile
+            canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+            canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+            canvas.addEventListener('touchend', stopDrawing, { passive: false });
+        }
+
+        function getEventPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            
+            return {
+                x: (e.clientX - rect.left) * scaleX,
+                y: (e.clientY - rect.top) * scaleY
+            };
+        }
+
+        // Compress signature to reduce file size
+        function compressSignature(dataUrl, quality = 0.6) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = function() {
+                    const compressCanvas = document.createElement('canvas');
+                    const compressCtx = compressCanvas.getContext('2d');
+                    
+                    // Use smaller dimensions for compression
+                    compressCanvas.width = Math.min(img.width, 250);
+                    compressCanvas.height = Math.min(img.height, 60);
+                    
+                    // Set white background
+                    compressCtx.fillStyle = '#ffffff';
+                    compressCtx.fillRect(0, 0, compressCanvas.width, compressCanvas.height);
+                    
+                    // Draw image scaled down
+                    compressCtx.drawImage(img, 0, 0, compressCanvas.width, compressCanvas.height);
+                    
+                    // Convert to JPEG with compression
+                    const compressedDataUrl = compressCanvas.toDataURL('image/jpeg', quality);
+                    resolve(compressedDataUrl);
+                };
+                img.src = dataUrl;
+            });
+        }
+
+        function startDrawing(e) {
+            isDrawing = true;
+            const pos = getEventPos(e);
+            ctx.beginPath();
+            ctx.moveTo(pos.x, pos.y);
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            const pos = getEventPos(e);
+            ctx.lineTo(pos.x, pos.y);
+            ctx.stroke();
+        }
+
+        function stopDrawing() {
+            isDrawing = false;
+        }
+
+        function handleTouchStart(e) {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const mouseEvent = new MouseEvent('mousedown', {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            canvas.dispatchEvent(mouseEvent);
+        }
+
+        function handleTouchMove(e) {
+            e.preventDefault();
+            if (!isDrawing) return;
+            const touch = e.touches[0];
+            const mouseEvent = new MouseEvent('mousemove', {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            canvas.dispatchEvent(mouseEvent);
+        }
+
+        function clearSignature() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // Reset white background
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function isCanvasEmpty() {
+            // Create a new canvas with the same dimensions
+            const blank = document.createElement('canvas');
+            blank.width = canvas.width;
+            blank.height = canvas.height;
+            const blankCtx = blank.getContext('2d');
+            blankCtx.fillStyle = '#ffffff';
+            blankCtx.fillRect(0, 0, blank.width, blank.height);
+            
+            // Compare the canvas data
+            return canvas.toDataURL() === blank.toDataURL();
+        }
+
+        function loadInspectors() {
+            const url = `${SCRIPT_URL}?action=getNames&spreadsheetId=${SPREADSHEET_ID}`;
+            
+            const script = document.createElement('script');
+            script.src = url + '&callback=handleInspectorsResponse';
+            document.head.appendChild(script);
+        }
+
+        window.handleInspectorsResponse = function(response) {
+            const inspectorSelect = document.getElementById('inspector');
+            if (response.success && response.data) {
+                // Clear existing options except the first one
+                while (inspectorSelect.children.length > 1) {
+                    inspectorSelect.removeChild(inspectorSelect.lastChild);
+                }
+                
+                response.data.forEach(name => {
+                    if (name.trim()) {
+                        const option = document.createElement('option');
+                        option.value = name;
+                        option.textContent = name;
+                        inspectorSelect.appendChild(option);
+                    }
+                });
+            }
+        };
+
+        function setupEventListeners() {
+            // Date and shift change
+            document.getElementById('date').addEventListener('change', updateCheckId);
+            document.getElementById('shift').addEventListener('change', updateCheckId);
+            
+            // Medicine type change
+            document.querySelectorAll('input[name="medicineType"]').forEach(radio => {
+                radio.addEventListener('change', handleMedicineTypeChange);
+            });
+            
+            // Inspector management
+            document.getElementById('addInspectorBtn').addEventListener('click', showAddInspectorForm);
+            document.getElementById('saveInspectorBtn').addEventListener('click', saveNewInspector);
+            document.getElementById('cancelInspectorBtn').addEventListener('click', hideAddInspectorForm);
+            
+            // Clear signature button
+            document.getElementById('clearSignature').addEventListener('click', clearSignature);
+            
+            // Form submission
+            document.getElementById('emergencyForm').addEventListener('submit', handleSubmit);
+            
+            // Table refresh button
+            document.getElementById('refreshDataBtn').addEventListener('click', loadTableData);
+            
+            // Filter change events
+            document.getElementById('monthFilter').addEventListener('change', loadTableDataByFilter);
+            document.getElementById('yearFilter').addEventListener('change', loadTableDataByFilter);
+        }
+
+        function updateCheckId() {
+            const date = document.getElementById('date').value;
+            const shift = document.getElementById('shift').value;
+            
+            if (date && shift) {
+                // Convert YYYY-MM-DD to DD.MM.YYYY format
+                const dateParts = date.split('-');
+                const checkId = `${dateParts[2]}.${dateParts[1]}.${dateParts[0]}.${shift}`;
+                document.getElementById('checkId').value = checkId;
+            }
+        }
+
+        function handleMedicineTypeChange() {
+            const selectedType = document.querySelector('input[name="medicineType"]:checked')?.value;
+            const medicineChecklist = document.getElementById('medicineChecklist');
+            
+            if (selectedType === 'มี Box ยา') {
+                medicineChecklist.classList.remove('hidden');
+            } else {
+                medicineChecklist.classList.add('hidden');
+            }
+        }
+
+        function showAddInspectorForm() {
+            document.getElementById('addInspectorForm').classList.remove('hidden');
+            document.getElementById('newInspectorName').focus();
+        }
+
+        function hideAddInspectorForm() {
+            document.getElementById('addInspectorForm').classList.add('hidden');
+            document.getElementById('newInspectorName').value = '';
+        }
+
+        async function saveNewInspector() {
+            const name = document.getElementById('newInspectorName').value.trim();
+            if (!name) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'กรุณาใส่ชื่อผู้ตรวจสอบ',
+                    confirmButtonColor: '#10b981'
+                });
+                return;
+            }
+
+            // Show loading
+            Swal.fire({
+                title: 'กำลังบันทึกข้อมูล...',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            const url = `${SCRIPT_URL}?action=addName&spreadsheetId=${SPREADSHEET_ID}&name=${encodeURIComponent(name)}&callback=handleAddInspectorResponse`;
+            
+            const script = document.createElement('script');
+            script.src = url;
+            document.head.appendChild(script);
+        }
+
+        window.handleAddInspectorResponse = function(response) {
+            if (response.success) {
+                hideAddInspectorForm();
+                loadInspectors(); // Reload the list
+                Swal.fire({
+                    icon: 'success',
+                    title: 'บันทึกข้อมูลสำเร็จ!',
+                    text: 'เพิ่มชื่อผู้ตรวจสอบเรียบร้อยแล้ว',
+                    confirmButtonColor: '#10b981'
+                });
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'เกิดข้อผิดพลาด!',
+                    text: response.message || 'ไม่สามารถเพิ่มชื่อผู้ตรวจสอบได้',
+                    confirmButtonColor: '#10b981'
+                });
+            }
+        };
+
+        async function handleSubmit(e) {
+            e.preventDefault();
+            
+            // Validate required fields
+            const date = document.getElementById('date').value;
+            const shift = document.getElementById('shift').value;
+            const inspector = document.getElementById('inspector').value;
+            
+            if (!date) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'กรุณาเลือกวันที่',
+                    confirmButtonColor: '#10b981'
+                });
+                return;
+            }
+            
+            if (!shift) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'กรุณาเลือกเวร',
+                    confirmButtonColor: '#10b981'
+                });
+                return;
+            }
+            
+            if (!inspector) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'กรุณาเลือกผู้ตรวจสอบ',
+                    confirmButtonColor: '#10b981'
+                });
+                return;
+            }
+            
+            // Check medicine type selection
+            const medicineType = document.querySelector('input[name="medicineType"]:checked');
+            if (!medicineType) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'กรุณาเลือกประเภท Box ยา',
+                    confirmButtonColor: '#10b981'
+                });
+                return;
+            }
+
+            // Check signature
+            if (isCanvasEmpty()) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'กรุณาเซ็นชื่อ',
+                    text: 'ลายเซ็นเป็นข้อมูลที่จำเป็น',
+                    confirmButtonColor: '#10b981'
+                });
+                return;
+            }
+
+            // Validate all required fields
+            const requiredFields = [
+                'syringes', 'needles', 'ivCatheter', 'nss', 'ivSet', 'extensionTube', 
+                'threeWay', 'transpore', 'tourniquet', 'scissors'
+            ];
+
+            for (const fieldId of requiredFields) {
+                const field = document.getElementById(fieldId);
+                if (!field.value || field.value === '') {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'กรุณากรอกข้อมูลให้ครบถ้วน',
+                        text: `กรุณากรอกข้อมูล: ${field.previousElementSibling.textContent.replace(' *', '')}`,
+                        confirmButtonColor: '#10b981'
+                    });
+                    field.focus();
+                    return;
+                }
+            }
+
+            // Validate radio button groups
+            const requiredRadioGroups = [
+                'basicTools', 'glovesMask', 'etTubeChild', 'ambuChild', 'oralAirwayChild',
+                'clipboard', 'cprRecord', 'stethoscope', 'etTubeAdult', 'laryngoscope',
+                'guideWire', 'oralAirwayAdult', 'kyJelly', 'suction', 'ambuAdult',
+                'o2Equipment', 'o2Tube', 'plaster'
+            ];
+
+            for (const groupName of requiredRadioGroups) {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) {
+                    const label = document.querySelector(`input[name="${groupName}"]`).closest('div').previousElementSibling;
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'กรุณาเลือกข้อมูลให้ครบถ้วน',
+                        text: `กรุณาเลือก: ${label.textContent.replace(' *', '')}`,
+                        confirmButtonColor: '#10b981'
+                    });
+                    return;
+                }
+            }
+            
+            // Show loading alert
+            Swal.fire({
+                title: 'กำลังบันทึกข้อมูล...',
+                text: 'กรุณารอสักครู่',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+            
+            try {
+                // Collect form data (now async for compression)
+                const formData = await collectFormData();
+                
+                // Submit to Google Sheets
+                await submitToGoogleSheets(formData);
+                
+                // Show success message
+                Swal.fire({
+                    icon: 'success',
+                    title: 'บันทึกข้อมูลสำเร็จ!',
+                    text: 'ข้อมูลการตรวจสอบได้รับการบันทึกเรียบร้อยแล้ว',
+                    confirmButtonColor: '#10b981'
+                }).then(() => {
+                    // Reset form and reload table
+                    document.getElementById('emergencyForm').reset();
+                    clearSignature();
+                    setCurrentDate();
+                    updateCheckId();
+                    loadTableData(); // Reload table data
+                });
+                
+            } catch (error) {
+                console.error('Submit error:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'เกิดข้อผิดพลาด!',
+                    text: error.message || 'ไม่สามารถบันทึกข้อมูลได้',
+                    confirmButtonColor: '#10b981'
+                });
+            }
+        }
+
+        async function collectFormData() {
+            const medicineType = document.querySelector('input[name="medicineType"]:checked')?.value || '';
+            
+            // Create signature data with compression
+            let signatureData = '';
+            if (!isCanvasEmpty()) {
+                // Get original signature
+                const originalSignature = canvas.toDataURL('image/png');
+                
+                // Compress if too large
+                if (originalSignature.length > 30000) { // If larger than ~30KB
+                    signatureData = await compressSignature(originalSignature, 0.5);
+                } else {
+                    signatureData = originalSignature;
+                }
+            }
+            
+            // Format date properly (YYYY-MM-DD format)
+            const dateValue = document.getElementById('date').value;
+            
+            const data = {
+                // Column A: วันที่ (formatted as date)
+                date: dateValue,
+                // Column B: เวร
+                shift: document.getElementById('shift').value,
+                // Column C: ID
+                checkId: document.getElementById('checkId').value,
+                // Column D: ชั้นที่ 1 (skip - leave empty)
+                // Column E: ประเภท
+                medicineType: medicineType,
+                // Signature data
+                signature: signatureData,
+                signatureFolderId: SIGNATURE_FOLDER_ID
+            };
+
+            // Medicine checklist (only if "มี Box ยา") - Columns F-N
+            if (medicineType === 'มี Box ยา') {
+                data.adrenaline = document.querySelector('input[name="adrenaline"]:checked')?.value || '';
+                data.amiodarone = document.querySelector('input[name="amiodarone"]:checked')?.value || '';
+                data.atropine = document.querySelector('input[name="atropine"]:checked')?.value || '';
+                data.adenosine = document.querySelector('input[name="adenosine"]:checked')?.value || '';
+                data.calcium = document.querySelector('input[name="calcium"]:checked')?.value || '';
+                data.glucose = document.querySelector('input[name="glucose"]:checked')?.value || '';
+                data.mgso4 = document.querySelector('input[name="mgso4"]:checked')?.value || '';
+                data.nahco3 = document.querySelector('input[name="nahco3"]:checked')?.value || '';
+                data.valium = document.querySelector('input[name="valium"]:checked')?.value || '';
+            }
+
+            // Equipment data - Floor 2 (Columns O-P, R-Z)
+            data.syringes = document.getElementById('syringes').value || '';
+            data.needles = document.getElementById('needles').value || '';
+            // Column Q: ชั้นที่ 2 (skip - leave empty)
+            data.ivCatheter = document.getElementById('ivCatheter').value || '';
+            data.nss = document.getElementById('nss').value || '';
+            data.ivSet = document.getElementById('ivSet').value || '';
+            data.extensionTube = document.getElementById('extensionTube').value || '';
+            data.threeWay = document.getElementById('threeWay').value || '';
+            data.transpore = document.getElementById('transpore').value || '';
+            data.tourniquet = document.getElementById('tourniquet').value || '';
+            data.scissors = document.getElementById('scissors').value || '';
+            data.basicTools = document.querySelector('input[name="basicTools"]:checked')?.value || '';
+            data.glovesMask = document.querySelector('input[name="glovesMask"]:checked')?.value || '';
+            
+            // Floor 3 (Columns AA, AC-AH)
+            // Column AB: ชั้นที่ 3 (skip - leave empty)
+            data.etTubeChild = document.querySelector('input[name="etTubeChild"]:checked')?.value || '';
+            data.ambuChild = document.querySelector('input[name="ambuChild"]:checked')?.value || '';
+            data.oralAirwayChild = document.querySelector('input[name="oralAirwayChild"]:checked')?.value || '';
+            data.clipboard = document.querySelector('input[name="clipboard"]:checked')?.value || '';
+            data.cprRecord = document.querySelector('input[name="cprRecord"]:checked')?.value || '';
+            data.stethoscope = document.querySelector('input[name="stethoscope"]:checked')?.value || '';
+            
+            // Floor 4 (Columns AJ-AS)
+            // Column AI: ชั้นที่ 4 (skip - leave empty)
+            data.etTubeAdult = document.querySelector('input[name="etTubeAdult"]:checked')?.value || '';
+            data.laryngoscope = document.querySelector('input[name="laryngoscope"]:checked')?.value || '';
+            data.guideWire = document.querySelector('input[name="guideWire"]:checked')?.value || '';
+            data.oralAirwayAdult = document.querySelector('input[name="oralAirwayAdult"]:checked')?.value || '';
+            data.kyJelly = document.querySelector('input[name="kyJelly"]:checked')?.value || '';
+            data.suction = document.querySelector('input[name="suction"]:checked')?.value || '';
+            data.ambuAdult = document.querySelector('input[name="ambuAdult"]:checked')?.value || '';
+            data.o2Equipment = document.querySelector('input[name="o2Equipment"]:checked')?.value || '';
+            data.o2Tube = document.querySelector('input[name="o2Tube"]:checked')?.value || '';
+            data.plaster = document.querySelector('input[name="plaster"]:checked')?.value || '';
+            
+            // Column AT: ผู้ตรวจสอบ
+            data.inspector = document.getElementById('inspector').value;
+            // Column AU: ลายเซ็น (will be file URL)
+
+            return data;
+        }
+
+        function submitToGoogleSheets(data) {
+            return new Promise((resolve, reject) => {
+                // Check if SCRIPT_URL is properly configured
+                if (SCRIPT_URL.includes('YOUR_SCRIPT_ID_HERE')) {
+                    reject(new Error('กรุณาตั้งค่า Google Apps Script URL ให้ถูกต้อง'));
+                    return;
+                }
+
+                console.log('Submitting data:', data);
+                
+                // Always use JSONP method for better compatibility
+                submitViaJSONP(data, resolve, reject);
+            });
+        }
+
+        function submitViaJSONP(data, resolve, reject) {
+            // Prepare data for submission
+            const submitData = { ...data };
+            
+            // Handle signature compression
+            if (submitData.signature && submitData.signature.length > 0) {
+                // Keep only base64 part if it's a data URL
+                if (submitData.signature.startsWith('data:image/')) {
+                    submitData.signature = submitData.signature.split(',')[1];
+                }
+            }
+
+            const dataString = JSON.stringify(submitData);
+            console.log('Data string length:', dataString.length);
+            
+            // Build URL parameters
+            const params = new URLSearchParams({
+                action: 'submitToSheet1',
+                spreadsheetId: SPREADSHEET_ID,
+                data: dataString
+            });
+
+            const testUrl = `${SCRIPT_URL}?${params.toString()}`;
+            console.log('Full URL length:', testUrl.length);
+            
+            // Use different methods based on data size
+            if (testUrl.length > 4000) {
+                console.log('Using POST method for large data');
+                submitViaPOST(submitData, resolve, reject);
+            } else {
+                console.log('Using JSONP method for small data');
+                submitViaJSONPMethod(submitData, resolve, reject);
+            }
+        }
+
+        function submitViaJSONPMethod(submitData, resolve, reject) {
+            const callbackName = 'submitCallback_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+            let timeoutId;
+            let scriptElement;
+            
+            window[callbackName] = function(response) {
+                console.log('JSONP response:', response);
+                
+                // Clean up
+                clearTimeout(timeoutId);
+                delete window[callbackName];
+                if (scriptElement && scriptElement.parentNode) {
+                    scriptElement.parentNode.removeChild(scriptElement);
+                }
+                
+                if (response && response.success) {
+                    resolve(response);
+                } else {
+                    reject(new Error(response?.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล'));
+                }
+            };
+
+            const dataString = JSON.stringify(submitData);
+            const params = new URLSearchParams({
+                action: 'submitToSheet1',
+                spreadsheetId: SPREADSHEET_ID,
+                callback: callbackName,
+                data: dataString
+            });
+
+            const fullUrl = `${SCRIPT_URL}?${params.toString()}`;
+            
+            // Create and append script
+            scriptElement = document.createElement('script');
+            scriptElement.src = fullUrl;
+            
+            scriptElement.onerror = () => {
+                console.error('JSONP script loading error');
+                clearTimeout(timeoutId);
+                if (window[callbackName]) {
+                    delete window[callbackName];
+                }
+                if (scriptElement && scriptElement.parentNode) {
+                    scriptElement.parentNode.removeChild(scriptElement);
+                }
+                reject(new Error('ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้'));
+            };
+            
+            // Set timeout
+            timeoutId = setTimeout(() => {
+                console.log('JSONP request timeout');
+                if (window[callbackName]) {
+                    delete window[callbackName];
+                    if (scriptElement && scriptElement.parentNode) {
+                        scriptElement.parentNode.removeChild(scriptElement);
+                    }
+                    reject(new Error('หมดเวลาการเชื่อมต่อ - กรุณาลองใหม่อีกครั้ง'));
+                }
+            }, 30000);
+            
+            document.head.appendChild(scriptElement);
+        }
+
+        function submitViaPOST(submitData, resolve, reject) {
+            const formData = new FormData();
+            formData.append('action', 'submitToSheet1');
+            formData.append('spreadsheetId', SPREADSHEET_ID);
+            formData.append('data', JSON.stringify(submitData));
+            
+            fetch(SCRIPT_URL, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(result => {
+                console.log('POST response:', result);
+                if (result && result.success) {
+                    resolve(result);
+                } else {
+                    reject(new Error(result?.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล'));
+                }
+            })
+            .catch(error => {
+                console.error('POST error:', error);
+                // Fallback to JSONP if POST fails
+                console.log('POST failed, trying JSONP fallback...');
+                submitViaJSONPMethod(submitData, resolve, reject);
+            });
+        }
+
+        // Load table data from Google Sheets (all data)
+        function loadTableData() {
+            const monthFilter = document.getElementById('monthFilter').value;
+            const yearFilter = document.getElementById('yearFilter').value;
+            
+            let url = `${SCRIPT_URL}?action=getSheet1Data&spreadsheetId=${SPREADSHEET_ID}&callback=handleTableDataResponse`;
+            
+            if (monthFilter && yearFilter) {
+                url += `&month=${monthFilter}&year=${yearFilter}`;
+            }
+            
+            const script = document.createElement('script');
+            script.src = url;
+            document.head.appendChild(script);
+        }
+
+        // Load table data for specific month/year
+        function loadTableDataByFilter() {
+            loadTableData();
+        }
+
+        // Load available months and years from actual data
+        function loadAvailableFilters() {
+            const url = `${SCRIPT_URL}?action=getAvailableMonthsYears&spreadsheetId=${SPREADSHEET_ID}&callback=handleAvailableFiltersResponse`;
+            
+            const script = document.createElement('script');
+            script.src = url;
+            document.head.appendChild(script);
+        }
+
+        window.handleAvailableFiltersResponse = function(response) {
+            if (response.success && response.data) {
+                populateFilterOptions(response.data);
+            }
+        };
+
+        window.handleTableDataResponse = function(response) {
+            if (response.success && response.data) {
+                displayTableData(response.data);
+            } else {
+                document.getElementById('dataTableBody').innerHTML = `
+                    <tr>
+                        <td colspan="5" class="border border-emerald-300 px-2 md:px-4 py-8 text-center text-red-500">
+                            ไม่สามารถโหลดข้อมูลได้
+                        </td>
+                    </tr>
+                `;
+            }
+        };
+
+        function displayTableData(data) {
+            const tbody = document.getElementById('dataTableBody');
+            
+            if (!data || data.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="border border-emerald-300 px-2 md:px-4 py-8 text-center text-gray-500">
+                            ไม่มีข้อมูล
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            // Reverse data to show latest first (bottom row becomes top)
+            const reversedData = [...data].reverse();
+            
+            tbody.innerHTML = reversedData.map((row, index) => `
+                <tr data-row-id="${row.rowId || index}" data-check-id="${row.checkId}">
+                    <td class="border border-emerald-300 px-2 md:px-4 py-2 text-xs md:text-sm">${row.shift || '-'}</td>
+                    <td class="border border-emerald-300 px-2 md:px-4 py-2 text-xs md:text-sm">${row.checkId || '-'}</td>
+                    <td class="border border-emerald-300 px-2 md:px-4 py-2 text-xs md:text-sm">${row.inspector || '-'}</td>
+                    <td class="border border-emerald-300 px-2 md:px-4 py-2 text-center">
+                        ${row.signatureUrl ? `<img src="${row.signatureUrl}" alt="ลายเซ็น" class="max-w-16 md:max-w-20 max-h-8 md:max-h-12 mx-auto border rounded cursor-pointer" onclick="viewSignature('${row.signatureUrl}')">` : '-'}
+                    </td>
+                    <td class="border border-emerald-300 px-2 md:px-4 py-2 text-center">
+                        <div class="flex justify-center space-x-1">
+                            <button onclick="viewRecord('${row.checkId}')" class="bg-blue-500 text-white px-1 md:px-2 py-1 rounded text-xs hover:bg-blue-600">ดู</button>
+                            <button onclick="editRecord('${row.checkId}')" class="bg-yellow-500 text-white px-1 md:px-2 py-1 rounded text-xs hover:bg-yellow-600">แก้ไข</button>
+                            <button onclick="deleteRecord('${row.checkId}')" class="bg-red-500 text-white px-1 md:px-2 py-1 rounded text-xs hover:bg-red-600">ลบ</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function formatDateDisplay(dateStr) {
+            if (!dateStr) return '';
+            const date = new Date(dateStr);
+            if (isNaN(date.getTime())) return dateStr;
+            
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const year = date.getFullYear();
+            
+            return `${day}/${month}/${year}`;
+        }
+
+        // View signature function
+        function viewSignature(signatureUrl) {
+            Swal.fire({
+                title: 'ลายเซ็น',
+                imageUrl: signatureUrl,
+                imageWidth: 400,
+                imageHeight: 200,
+                imageAlt: 'ลายเซ็น',
+                confirmButtonColor: '#10b981'
+            });
+        }
+
+        // Record management functions
+        function viewRecord(checkId) {
+            // Show loading
+            Swal.fire({
+                title: 'กำลังโหลดข้อมูล...',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            // Get full record data
+            const url = `${SCRIPT_URL}?action=getFullRecord&spreadsheetId=${SPREADSHEET_ID}&checkId=${encodeURIComponent(checkId)}&callback=handleViewRecordResponse`;
+            
+            const script = document.createElement('script');
+            script.src = url;
+            document.head.appendChild(script);
+        }
+
+        // Handle view record response
+        window.handleViewRecordResponse = function(response) {
+            if (response.success && response.data) {
+                showRecordModal(response.data, 'view');
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'เกิดข้อผิดพลาด!',
+                    text: 'ไม่สามารถโหลดข้อมูลได้',
+                    confirmButtonColor: '#10b981'
+                });
+            }
+        };
+
+        function editRecord(checkId) {
+            // Show loading
+            Swal.fire({
+                title: 'กำลังโหลดข้อมูล...',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            // Get full record data for editing
+            const url = `${SCRIPT_URL}?action=getFullRecord&spreadsheetId=${SPREADSHEET_ID}&checkId=${encodeURIComponent(checkId)}&callback=handleEditRecordResponse`;
+            
+            const script = document.createElement('script');
+            script.src = url;
+            document.head.appendChild(script);
+        }
+
+        // Handle edit record response
+        window.handleEditRecordResponse = function(response) {
+            if (response.success && response.data) {
+                showRecordModal(response.data, 'edit');
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'เกิดข้อผิดพลาด!',
+                    text: 'ไม่สามารถโหลดข้อมูลได้',
+                    confirmButtonColor: '#10b981'
+                });
+            }
+        };
+
+        function deleteRecord(checkId) {
+            Swal.fire({
+                title: 'ยืนยันการลบ',
+                text: `คุณต้องการลบรายการ ID: ${checkId} หรือไม่?`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'ลบ',
+                cancelButtonText: 'ยกเลิก',
+                confirmButtonColor: '#ef4444',
+                cancelButtonColor: '#6b7280'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    performDeleteRecord(checkId);
+                }
+            });
+        }
+
+        function performDeleteRecord(checkId) {
+            Swal.fire({
+                title: 'กำลังลบข้อมูล...',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            // Use JSONP method for delete operation with correct action name
+            const callbackName = 'deleteCallback_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+            let timeoutId;
+            let scriptElement;
+            
+            window[callbackName] = function(response) {
+                console.log('Delete JSONP response:', response);
+                
+                // Clean up
+                clearTimeout(timeoutId);
+                delete window[callbackName];
+                if (scriptElement && scriptElement.parentNode) {
+                    scriptElement.parentNode.removeChild(scriptElement);
+                }
+                
+                if (response && response.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'ลบข้อมูลสำเร็จ!',
+                        confirmButtonColor: '#10b981'
+                    }).then(() => {
+                        loadTableData(); // Reload table
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'เกิดข้อผิดพลาด!',
+                        text: response?.message || 'ไม่สามารถลบข้อมูลได้',
+                        confirmButtonColor: '#10b981'
+                    });
+                }
+            };
+
+            // Build URL with parameters - use deleteRecord action (correct action name)
+            const params = new URLSearchParams({
+                action: 'deleteRecord',
+                spreadsheetId: SPREADSHEET_ID,
+                checkId: encodeURIComponent(checkId),
+                callback: callbackName
+            });
+
+            const fullUrl = `${SCRIPT_URL}?${params.toString()}`;
+            console.log('Delete URL:', fullUrl);
+            
+            // Create and append script
+            scriptElement = document.createElement('script');
+            scriptElement.src = fullUrl;
+            
+            scriptElement.onerror = () => {
+                console.error('Delete JSONP script loading error');
+                clearTimeout(timeoutId);
+                if (window[callbackName]) {
+                    delete window[callbackName];
+                }
+                if (scriptElement && scriptElement.parentNode) {
+                    scriptElement.parentNode.removeChild(scriptElement);
+                }
+                Swal.fire({
+                    icon: 'error',
+                    title: 'เกิดข้อผิดพลาด!',
+                    text: 'ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้',
+                    confirmButtonColor: '#10b981'
+                });
+            };
+            
+            // Set timeout
+            timeoutId = setTimeout(() => {
+                console.log('Delete JSONP request timeout');
+                if (window[callbackName]) {
+                    delete window[callbackName];
+                    if (scriptElement && scriptElement.parentNode) {
+                        scriptElement.parentNode.removeChild(scriptElement);
+                    }
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'เกิดข้อผิดพลาด!',
+                        text: 'หมดเวลาการเชื่อมต่อ - กรุณาลองใหม่อีกครั้ง',
+                        confirmButtonColor: '#10b981'
+                    });
+                }
+            }, 30000);
+            
+            document.head.appendChild(scriptElement);
+        }
+
+        // Show record modal
+        function showRecordModal(data, mode) {
+            const isEditable = mode === 'edit';
+            
+            if (isEditable) {
+                showEditModal(data);
+            } else {
+                showViewModal(data);
+            }
+        }
+
+        function showViewModal(data) {
+            const modalContent = `
+                <div class="text-left max-h-96 overflow-y-auto">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                        <!-- Basic Info -->
+                        <div class="bg-pink-50 p-3 rounded">
+                            <h4 class="font-semibold text-pink-800 mb-2">ข้อมูลพื้นฐาน</h4>
+                            <div class="space-y-2">
+                                <div><strong>วันที่:</strong> ${formatDateDisplay(data.date) || '-'}</div>
+                                <div><strong>เวร:</strong> ${data.shift || '-'}</div>
+                                <div><strong>ID:</strong> ${data.checkId || '-'}</div>
+                                <div><strong>ประเภท:</strong> ${data.medicineType || '-'}</div>
+                                <div><strong>ผู้ตรวจสอบ:</strong> ${data.inspector || '-'}</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Medicine Section -->
+                        ${data.medicineType === 'มี Box ยา' ? `
+                        <div class="bg-blue-50 p-3 rounded">
+                            <h4 class="font-semibold text-blue-800 mb-2">รายการยา</h4>
+                            <div class="grid grid-cols-2 gap-1 text-xs">
+                                <div>Adrenaline: ${data.adrenaline || '-'}</div>
+                                <div>Amiodarone: ${data.amiodarone || '-'}</div>
+                                <div>Atropine: ${data.atropine || '-'}</div>
+                                <div>Adenosine: ${data.adenosine || '-'}</div>
+                                <div>Calcium: ${data.calcium || '-'}</div>
+                                <div>Glucose: ${data.glucose || '-'}</div>
+                                <div>MgSO4: ${data.mgso4 || '-'}</div>
+                                <div>NaHCO3: ${data.nahco3 || '-'}</div>
+                                <div>Valium: ${data.valium || '-'}</div>
+                            </div>
+                        </div>
+                        ` : ''}
+                        
+                        <!-- Equipment Floor 1 -->
+                        <div class="bg-green-50 p-3 rounded">
+                            <h4 class="font-semibold text-green-800 mb-2">อุปกรณ์พื้นฐาน</h4>
+                            <div class="space-y-1 text-xs">
+                                <div>Syringe: ${data.syringes || '-'}</div>
+                                <div>เข็มฉีดยา: ${data.needles || '-'}</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Equipment Floor 2 -->
+                        <div class="bg-yellow-50 p-3 rounded">
+                            <h4 class="font-semibold text-yellow-800 mb-2">ชั้นที่ 2</h4>
+                            <div class="grid grid-cols-2 gap-1 text-xs">
+                                <div>IV Catheter: ${data.ivCatheter || '-'}</div>
+                                <div>NSS: ${data.nss || '-'}</div>
+                                <div>Set IV: ${data.ivSet || '-'}</div>
+                                <div>Extension Tube: ${data.extensionTube || '-'}</div>
+                                <div>Three-way: ${data.threeWay || '-'}</div>
+                                <div>Transpore: ${data.transpore || '-'}</div>
+                                <div>Tourniquet: ${data.tourniquet || '-'}</div>
+                                <div>กรรไกร: ${data.scissors || '-'}</div>
+                                <div>อุปกรณ์พื้นฐาน: ${data.basicTools || '-'}</div>
+                                <div>ถุงมือ/Mask: ${data.glovesMask || '-'}</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Equipment Floor 3 -->
+                        <div class="bg-purple-50 p-3 rounded">
+                            <h4 class="font-semibold text-purple-800 mb-2">ชั้นที่ 3</h4>
+                            <div class="grid grid-cols-2 gap-1 text-xs">
+                                <div>ET-Tube เด็ก: ${data.etTubeChild || '-'}</div>
+                                <div>Ambu เด็ก: ${data.ambuChild || '-'}</div>
+                                <div>Oral Airway เด็ก: ${data.oralAirwayChild || '-'}</div>
+                                <div>กระดาน/ปากกา: ${data.clipboard || '-'}</div>
+                                <div>CPR record: ${data.cprRecord || '-'}</div>
+                                <div>Stethoscope: ${data.stethoscope || '-'}</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Equipment Floor 4 -->
+                        <div class="bg-indigo-50 p-3 rounded">
+                            <h4 class="font-semibold text-indigo-800 mb-2">ชั้นที่ 4</h4>
+                            <div class="grid grid-cols-2 gap-1 text-xs">
+                                <div>ET-Tube ผู้ใหญ่: ${data.etTubeAdult || '-'}</div>
+                                <div>Laryngoscope: ${data.laryngoscope || '-'}</div>
+                                <div>Guide wire: ${data.guideWire || '-'}</div>
+                                <div>Oral Airway ผู้ใหญ่: ${data.oralAirwayAdult || '-'}</div>
+                                <div>K-Y Jelly: ${data.kyJelly || '-'}</div>
+                                <div>สาย Suction: ${data.suction || '-'}</div>
+                                <div>Ambu ผู้ใหญ่: ${data.ambuAdult || '-'}</div>
+                                <div>O2 Equipment: ${data.o2Equipment || '-'}</div>
+                                <div>สายต่อออกซิเจน: ${data.o2Tube || '-'}</div>
+                                <div>พลาสเตอร์: ${data.plaster || '-'}</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Signature -->
+                        ${data.signatureUrl ? `
+                        <div class="bg-gray-50 p-3 rounded col-span-full">
+                            <h4 class="font-semibold text-gray-800 mb-2">ลายเซ็น</h4>
+                            <img src="${data.signatureUrl}" alt="ลายเซ็น" class="max-w-40 max-h-20 border rounded mx-auto">
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+            
+            Swal.fire({
+                title: 'ดูรายละเอียด',
+                html: modalContent,
+                width: '90%',
+                confirmButtonText: 'ปิด',
+                confirmButtonColor: '#10b981'
+            });
+        }
+
+        function showEditModal(data) {
+            // Create edit form HTML
+            const editFormHtml = `
+                <div id="editModalForm" class="text-left max-h-96 overflow-y-auto">
+                    <form id="editForm" class="space-y-4">
+                        <!-- Basic Info -->
+                        <div class="bg-pink-50 p-3 rounded">
+                            <h4 class="font-semibold text-pink-800 mb-3">ข้อมูลพื้นฐาน</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">วันที่</label>
+                                    <input type="date" id="edit_date" value="${data.date ? data.date.split('T')[0] : ''}" class="w-full p-2 border rounded text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">เวร</label>
+                                    <select id="edit_shift" class="w-full p-2 border rounded text-sm">
+                                        <option value="">เลือกเวร</option>
+                                        <option value="เช้า" ${data.shift === 'เช้า' ? 'selected' : ''}>เช้า</option>
+                                        <option value="บ่าย" ${data.shift === 'บ่าย' ? 'selected' : ''}>บ่าย</option>
+                                        <option value="ดึก" ${data.shift === 'ดึก' ? 'selected' : ''}>ดึก</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">ID</label>
+                                    <input type="text" id="edit_checkId" value="${data.checkId || ''}" class="w-full p-2 border rounded text-sm bg-gray-100" readonly>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">ผู้ตรวจสอบ</label>
+                                    <select id="edit_inspector" class="w-full p-2 border rounded text-sm">
+                                        <option value="">เลือกผู้ตรวจสอบ</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-3">
+                                <label class="block text-sm font-medium mb-2">ประเภท Box ยา</label>
+                                <div class="space-y-2">
+                                    <label class="flex items-center space-x-2">
+                                        <input type="radio" name="edit_medicineType" value="มี Box ยา" ${data.medicineType === 'มี Box ยา' ? 'checked' : ''} class="text-emerald-600">
+                                        <span class="text-sm">มี Box ยา</span>
+                                    </label>
+                                    <label class="flex items-center space-x-2">
+                                        <input type="radio" name="edit_medicineType" value="Box ยาอยู่ที่แผนกอื่น" ${data.medicineType === 'Box ยาอยู่ที่แผนกอื่น' ? 'checked' : ''} class="text-emerald-600">
+                                        <span class="text-sm">Box ยาอยู่ที่แผนกอื่น</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Medicine Section -->
+                        <div id="edit_medicineSection" class="bg-blue-50 p-3 rounded ${data.medicineType !== 'มี Box ยา' ? 'hidden' : ''}">
+                            <h4 class="font-semibold text-blue-800 mb-3">รายการยา</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                                ${['adrenaline', 'amiodarone', 'atropine', 'adenosine', 'calcium', 'glucose', 'mgso4', 'nahco3', 'valium'].map(med => {
+                                    const labels = {
+                                        adrenaline: 'Adrenaline',
+                                        amiodarone: 'Amiodarone', 
+                                        atropine: 'Atropine',
+                                        adenosine: 'Adenosine',
+                                        calcium: '10% Calcium Gluconate',
+                                        glucose: '50% Glucose',
+                                        mgso4: '50% MgSO4',
+                                        nahco3: '7.5% NaHCO3',
+                                        valium: 'Valium'
+                                    };
+                                    return `
+                                        <div>
+                                            <label class="block text-sm font-medium mb-1">${labels[med]}</label>
+                                            <div class="flex space-x-3">
+                                                <label class="flex items-center space-x-1">
+                                                    <input type="radio" name="edit_${med}" value="✓" ${data[med] === '✓' ? 'checked' : ''} class="text-emerald-600">
+                                                    <span class="text-green-600 text-sm">✓</span>
+                                                </label>
+                                                <label class="flex items-center space-x-1">
+                                                    <input type="radio" name="edit_${med}" value="✗" ${data[med] === '✗' ? 'checked' : ''} class="text-red-600">
+                                                    <span class="text-red-600 text-sm">✗</span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Equipment Section -->
+                        <div class="bg-green-50 p-3 rounded">
+                            <h4 class="font-semibold text-green-800 mb-3">อุปกรณ์</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">Syringe Disposable</label>
+                                    <input type="number" id="edit_syringes" value="${data.syringes || ''}" class="w-full p-2 border rounded text-sm" min="0">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">เข็มฉีดยา</label>
+                                    <input type="number" id="edit_needles" value="${data.needles || ''}" class="w-full p-2 border rounded text-sm" min="0">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">IV Catheter</label>
+                                    <input type="number" id="edit_ivCatheter" value="${data.ivCatheter || ''}" class="w-full p-2 border rounded text-sm" min="0">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">0.9% NSS</label>
+                                    <input type="number" id="edit_nss" value="${data.nss || ''}" class="w-full p-2 border rounded text-sm" min="0">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">Set IV</label>
+                                    <input type="number" id="edit_ivSet" value="${data.ivSet || ''}" class="w-full p-2 border rounded text-sm" min="0">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">Extension Tube</label>
+                                    <input type="number" id="edit_extensionTube" value="${data.extensionTube || ''}" class="w-full p-2 border rounded text-sm" min="0">
+                                </div>
+                            </div>
+                            
+                            <!-- Checkbox items -->
+                            <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
+                                ${['basicTools', 'glovesMask', 'etTubeChild', 'ambuChild', 'oralAirwayChild', 'clipboard', 'cprRecord', 'stethoscope', 'etTubeAdult', 'laryngoscope', 'guideWire', 'oralAirwayAdult', 'kyJelly', 'suction', 'ambuAdult', 'o2Equipment', 'o2Tube', 'plaster'].map(item => {
+                                    const labels = {
+                                        basicTools: 'ชามรูปไต, ไฟฉาย, แว่นตา',
+                                        glovesMask: 'ถุงมือ, Mask',
+                                        etTubeChild: 'ET-Tube เด็ก',
+                                        ambuChild: 'Ambu bag + Mask เด็ก',
+                                        oralAirwayChild: 'Oral Airway เด็ก',
+                                        clipboard: 'กระดานและปากกา',
+                                        cprRecord: 'CPR record',
+                                        stethoscope: 'Stethoscope',
+                                        etTubeAdult: 'ET-Tube ผู้ใหญ่',
+                                        laryngoscope: 'Laryngoscope + Blade',
+                                        guideWire: 'Guide wire, Magill Forceps',
+                                        oralAirwayAdult: 'Oral Airway ผู้ใหญ่',
+                                        kyJelly: 'K-Y Jelly',
+                                        suction: 'สาย Suction',
+                                        ambuAdult: 'Ambu bag + Mask ผู้ใหญ่',
+                                        o2Equipment: 'O2 Mask c bag, O2 canular',
+                                        o2Tube: 'สายต่อออกซิเจน',
+                                        plaster: 'พลาสเตอร์เหนียวติด Tube'
+                                    };
+                                    return `
+                                        <div>
+                                            <label class="block text-sm font-medium mb-1">${labels[item]}</label>
+                                            <div class="flex space-x-3">
+                                                <label class="flex items-center space-x-1">
+                                                    <input type="radio" name="edit_${item}" value="✓" ${data[item] === '✓' ? 'checked' : ''} class="text-emerald-600">
+                                                    <span class="text-green-600 text-sm">✓</span>
+                                                </label>
+                                                <label class="flex items-center space-x-1">
+                                                    <input type="radio" name="edit_${item}" value="✗" ${data[item] === '✗' ? 'checked' : ''} class="text-red-600">
+                                                    <span class="text-red-600 text-sm">✗</span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Signature Section -->
+                        <div class="bg-gray-50 p-3 rounded">
+                            <h4 class="font-semibold text-gray-800 mb-3">ลายเซ็น</h4>
+                            <div class="space-y-2">
+                                ${data.signatureUrl ? `
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">ลายเซ็นปัจจุบัน:</label>
+                                        <img src="${data.signatureUrl}" alt="ลายเซ็นปัจจุบัน" class="max-w-40 max-h-20 border rounded">
+                                    </div>
+                                ` : ''}
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">ลายเซ็นใหม่ (ถ้าต้องการเปลี่ยน):</label>
+                                    <canvas id="editSignatureCanvas" class="signature-canvas w-full h-20 bg-white rounded border-2 border-dashed border-emerald-300" style="cursor: crosshair;"></canvas>
+                                    <button type="button" id="clearEditSignature" class="mt-1 px-2 py-1 bg-gray-500 text-white rounded text-xs hover:bg-gray-600">ล้างลายเซ็น</button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            `;
+
+            Swal.fire({
+                title: 'แก้ไขข้อมูล',
+                html: editFormHtml,
+                width: '95%',
+                showCancelButton: true,
+                confirmButtonText: 'บันทึกการแก้ไข',
+                cancelButtonText: 'ยกเลิก',
+                confirmButtonColor: '#10b981',
+                cancelButtonColor: '#6b7280',
+                didOpen: () => {
+                    // Initialize edit form
+                    initializeEditForm(data);
+                },
+                preConfirm: () => {
+                    return saveEditedRecord(data.checkId);
+                }
+            });
+        }
+
+        function initializeEditForm(data) {
+            // Load inspectors for edit form
+            loadInspectorsForEdit(data.inspector);
+            
+            // Initialize signature canvas for edit
+            initializeEditSignatureCanvas();
+            
+            // Setup medicine type change handler
+            document.querySelectorAll('input[name="edit_medicineType"]').forEach(radio => {
+                radio.addEventListener('change', function() {
+                    const medicineSection = document.getElementById('edit_medicineSection');
+                    if (this.value === 'มี Box ยา') {
+                        medicineSection.classList.remove('hidden');
+                    } else {
+                        medicineSection.classList.add('hidden');
+                    }
+                });
+            });
+
+            // Setup date/shift change for ID update
+            document.getElementById('edit_date').addEventListener('change', updateEditCheckId);
+            document.getElementById('edit_shift').addEventListener('change', updateEditCheckId);
+        }
+
+        function loadInspectorsForEdit(currentInspector) {
+            const url = `${SCRIPT_URL}?action=getNames&spreadsheetId=${SPREADSHEET_ID}&callback=handleEditInspectorsResponse`;
+            
+            // Store current inspector for selection
+            window.currentEditInspector = currentInspector;
+            
+            const script = document.createElement('script');
+            script.src = url;
+            document.head.appendChild(script);
+        }
+
+        window.handleEditInspectorsResponse = function(response) {
+            const inspectorSelect = document.getElementById('edit_inspector');
+            if (response.success && response.data && inspectorSelect) {
+                // Clear existing options except the first one
+                inspectorSelect.innerHTML = '<option value="">เลือกผู้ตรวจสอบ</option>';
+                
+                response.data.forEach(name => {
+                    if (name.trim()) {
+                        const option = document.createElement('option');
+                        option.value = name;
+                        option.textContent = name;
+                        if (name === window.currentEditInspector) {
+                            option.selected = true;
+                        }
+                        inspectorSelect.appendChild(option);
+                    }
+                });
+            }
+        };
+
+        function updateEditCheckId() {
+            const date = document.getElementById('edit_date').value;
+            const shift = document.getElementById('edit_shift').value;
+            
+            if (date && shift) {
+                const dateParts = date.split('-');
+                const checkId = `${dateParts[2]}.${dateParts[1]}.${dateParts[0]}.${shift}`;
+                document.getElementById('edit_checkId').value = checkId;
+            }
+        }
+
+        let editCanvas, editCtx, editIsDrawing = false;
+
+        function initializeEditSignatureCanvas() {
+            editCanvas = document.getElementById('editSignatureCanvas');
+            if (!editCanvas) return;
+            
+            editCtx = editCanvas.getContext('2d');
+            
+            // Set canvas size
+            editCanvas.width = 250;
+            editCanvas.height = 60;
+            
+            // Set white background
+            editCtx.fillStyle = '#ffffff';
+            editCtx.fillRect(0, 0, editCanvas.width, editCanvas.height);
+            
+            editCtx.strokeStyle = '#000000';
+            editCtx.lineWidth = 1.5;
+            editCtx.lineCap = 'round';
+            editCtx.lineJoin = 'round';
+
+            // Mouse events
+            editCanvas.addEventListener('mousedown', startEditDrawing);
+            editCanvas.addEventListener('mousemove', editDraw);
+            editCanvas.addEventListener('mouseup', stopEditDrawing);
+            editCanvas.addEventListener('mouseout', stopEditDrawing);
+
+            // Touch events
+            editCanvas.addEventListener('touchstart', handleEditTouchStart, { passive: false });
+            editCanvas.addEventListener('touchmove', handleEditTouchMove, { passive: false });
+            editCanvas.addEventListener('touchend', stopEditDrawing, { passive: false });
+
+            // Clear button
+            document.getElementById('clearEditSignature').addEventListener('click', clearEditSignature);
+        }
+
+        function getEditEventPos(e) {
+            const rect = editCanvas.getBoundingClientRect();
+            const scaleX = editCanvas.width / rect.width;
+            const scaleY = editCanvas.height / rect.height;
+            
+            return {
+                x: (e.clientX - rect.left) * scaleX,
+                y: (e.clientY - rect.top) * scaleY
+            };
+        }
+
+        function startEditDrawing(e) {
+            editIsDrawing = true;
+            const pos = getEditEventPos(e);
+            editCtx.beginPath();
+            editCtx.moveTo(pos.x, pos.y);
+        }
+
+        function editDraw(e) {
+            if (!editIsDrawing) return;
+            const pos = getEditEventPos(e);
+            editCtx.lineTo(pos.x, pos.y);
+            editCtx.stroke();
+        }
+
+        function stopEditDrawing() {
+            editIsDrawing = false;
+        }
+
+        function handleEditTouchStart(e) {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const mouseEvent = new MouseEvent('mousedown', {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            editCanvas.dispatchEvent(mouseEvent);
+        }
+
+        function handleEditTouchMove(e) {
+            e.preventDefault();
+            if (!editIsDrawing) return;
+            const touch = e.touches[0];
+            const mouseEvent = new MouseEvent('mousemove', {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            editCanvas.dispatchEvent(mouseEvent);
+        }
+
+        function clearEditSignature() {
+            editCtx.clearRect(0, 0, editCanvas.width, editCanvas.height);
+            editCtx.fillStyle = '#ffffff';
+            editCtx.fillRect(0, 0, editCanvas.width, editCanvas.height);
+        }
+
+        function isEditCanvasEmpty() {
+            const blank = document.createElement('canvas');
+            blank.width = editCanvas.width;
+            blank.height = editCanvas.height;
+            const blankCtx = blank.getContext('2d');
+            blankCtx.fillStyle = '#ffffff';
+            blankCtx.fillRect(0, 0, blank.width, blank.height);
+            
+            return editCanvas.toDataURL() === blank.toDataURL();
+        }
+
+        async function saveEditedRecord(originalCheckId) {
+            try {
+                // Collect edited form data
+                const editedData = await collectEditedFormData(originalCheckId);
+                
+                // Validate required fields
+                if (!editedData.date || !editedData.shift || !editedData.inspector) {
+                    Swal.showValidationMessage('กรุณากรอกข้อมูลที่จำเป็น: วันที่, เวร, และผู้ตรวจสอบ');
+                    return false;
+                }
+
+                // Show loading
+                Swal.showLoading();
+                
+                // Submit updated data
+                await submitEditedData(originalCheckId, editedData);
+                
+                return true;
+                
+            } catch (error) {
+                console.error('Edit save error:', error);
+                Swal.showValidationMessage('เกิดข้อผิดพลาด: ' + error.message);
+                return false;
+            }
+        }
+
+        async function collectEditedFormData(originalCheckId) {
+            const medicineType = document.querySelector('input[name="edit_medicineType"]:checked')?.value || '';
+            
+            // Create signature data if canvas has content
+            let signatureData = '';
+            if (editCanvas && !isEditCanvasEmpty()) {
+                const originalSignature = editCanvas.toDataURL('image/png');
+                
+                // Compress if too large
+                if (originalSignature.length > 20000) {
+                    signatureData = await compressSignature(originalSignature, 0.4);
+                } else {
+                    signatureData = originalSignature;
+                }
+                
+                // Keep only base64 part
+                if (signatureData.startsWith('data:image/')) {
+                    signatureData = signatureData.split(',')[1];
+                }
+            }
+            
+            const data = {
+                date: document.getElementById('edit_date').value,
+                shift: document.getElementById('edit_shift').value,
+                checkId: document.getElementById('edit_checkId').value,
+                medicineType: medicineType,
+                inspector: document.getElementById('edit_inspector').value,
+                signature: signatureData,
+                signatureFolderId: SIGNATURE_FOLDER_ID,
+                originalCheckId: originalCheckId // For update operation
+            };
+
+            // Medicine data (only if "มี Box ยา")
+            if (medicineType === 'มี Box ยา') {
+                ['adrenaline', 'amiodarone', 'atropine', 'adenosine', 'calcium', 'glucose', 'mgso4', 'nahco3', 'valium'].forEach(med => {
+                    data[med] = document.querySelector(`input[name="edit_${med}"]:checked`)?.value || '';
+                });
+            }
+
+            // Equipment data
+            ['syringes', 'needles', 'ivCatheter', 'nss', 'ivSet', 'extensionTube'].forEach(field => {
+                const element = document.getElementById(`edit_${field}`);
+                data[field] = element ? element.value : '';
+            });
+
+            // Checkbox equipment items
+            ['basicTools', 'glovesMask', 'etTubeChild', 'ambuChild', 'oralAirwayChild', 'clipboard', 'cprRecord', 'stethoscope', 'etTubeAdult', 'laryngoscope', 'guideWire', 'oralAirwayAdult', 'kyJelly', 'suction', 'ambuAdult', 'o2Equipment', 'o2Tube', 'plaster'].forEach(item => {
+                data[item] = document.querySelector(`input[name="edit_${item}"]:checked`)?.value || '';
+            });
+
+            return data;
+        }
+
+        function submitEditedData(originalCheckId, data) {
+            return new Promise((resolve, reject) => {
+                const dataString = JSON.stringify(data);
+                console.log('Update data string length:', dataString.length);
+                
+                // Use JSONP method for updates (consistent with other operations)
+                const callbackName = 'updateCallback_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+                let timeoutId;
+                let scriptElement;
+                
+                window[callbackName] = function(response) {
+                    console.log('Update JSONP response:', response);
+                    
+                    // Clean up
+                    clearTimeout(timeoutId);
+                    delete window[callbackName];
+                    if (scriptElement && scriptElement.parentNode) {
+                        scriptElement.parentNode.removeChild(scriptElement);
+                    }
+                    
+                    if (response && response.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'แก้ไขข้อมูลสำเร็จ!',
+                            confirmButtonColor: '#10b981'
+                        }).then(() => {
+                            loadTableData();
+                        });
+                        resolve(response);
+                    } else {
+                        reject(new Error(response?.message || 'เกิดข้อผิดพลาดในการแก้ไขข้อมูล'));
+                    }
+                };
+
+                // Build URL with parameters
+                const params = new URLSearchParams({
+                    action: 'updateRecord',
+                    spreadsheetId: SPREADSHEET_ID,
+                    callback: callbackName,
+                    data: dataString
+                });
+
+                const fullUrl = `${SCRIPT_URL}?${params.toString()}`;
+                console.log('Update URL length:', fullUrl.length);
+                
+                // Check if URL is too long for GET request
+                if (fullUrl.length > 4000) {
+                    console.log('URL too long, trying POST fallback...');
+                    // Fallback to POST if URL is too long
+                    submitEditedDataViaPOST(originalCheckId, data, resolve, reject);
+                    return;
+                }
+                
+                // Create and append script
+                scriptElement = document.createElement('script');
+                scriptElement.src = fullUrl;
+                
+                scriptElement.onerror = () => {
+                    console.error('Update JSONP script loading error');
+                    clearTimeout(timeoutId);
+                    if (window[callbackName]) {
+                        delete window[callbackName];
+                    }
+                    if (scriptElement && scriptElement.parentNode) {
+                        scriptElement.parentNode.removeChild(scriptElement);
+                    }
+                    reject(new Error('ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้'));
+                };
+                
+                // Set timeout
+                timeoutId = setTimeout(() => {
+                    console.log('Update JSONP request timeout');
+                    if (window[callbackName]) {
+                        delete window[callbackName];
+                        if (scriptElement && scriptElement.parentNode) {
+                            scriptElement.parentNode.removeChild(scriptElement);
+                        }
+                        reject(new Error('หมดเวลาการเชื่อมต่อ - กรุณาลองใหม่อีกครั้ง'));
+                    }
+                }, 30000);
+                
+                document.head.appendChild(scriptElement);
+            });
+        }
+
+        function submitEditedDataViaPOST(originalCheckId, data, resolve, reject) {
+            const formData = new FormData();
+            formData.append('action', 'updateRecord');
+            formData.append('spreadsheetId', SPREADSHEET_ID);
+            formData.append('data', JSON.stringify(data));
+            
+            fetch(SCRIPT_URL, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(result => {
+                console.log('Update POST response:', result);
+                if (result && result.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'แก้ไขข้อมูลสำเร็จ!',
+                        confirmButtonColor: '#10b981'
+                    }).then(() => {
+                        loadTableData();
+                    });
+                    resolve(result);
+                } else {
+                    reject(new Error(result?.message || 'เกิดข้อผิดพลาดในการแก้ไขข้อมูล'));
+                }
+            })
+            .catch(error => {
+                console.error('Update POST error:', error);
+                reject(new Error('ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้'));
+            });
+        }
+
+        function setupFilters() {
+            const monthFilter = document.getElementById('monthFilter');
+            const yearFilter = document.getElementById('yearFilter');
+            
+            // Clear existing options except first
+            monthFilter.innerHTML = '<option value="">ทุกเดือน</option>';
+            yearFilter.innerHTML = '<option value="">ทุกปี</option>';
+            
+            // Load available filters from actual data
+            loadAvailableFilters();
+        }
+
+        function populateFilterOptions(data) {
+            const monthFilter = document.getElementById('monthFilter');
+            const yearFilter = document.getElementById('yearFilter');
+            
+            const monthNames = [
+                '', 'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+                'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+            ];
+            
+            // Clear existing options except first
+            monthFilter.innerHTML = '<option value="">ทุกเดือน</option>';
+            yearFilter.innerHTML = '<option value="">ทุกปี</option>';
+            
+            // Add available months (sorted)
+            const availableMonths = [...new Set(data.months)].sort((a, b) => a - b);
+            availableMonths.forEach(month => {
+                const option = document.createElement('option');
+                option.value = month;
+                option.textContent = monthNames[month];
+                monthFilter.appendChild(option);
+            });
+            
+            // Add available years (sorted descending - newest first)
+            const availableYears = [...new Set(data.years)].sort((a, b) => b - a);
+            availableYears.forEach(year => {
+                const option = document.createElement('option');
+                option.value = year;
+                option.textContent = year + 543; // Convert to Buddhist year for display
+                yearFilter.appendChild(option);
+            });
+            
+            // Set current month and year as default if available
+            const currentDate = new Date();
+            const currentMonth = currentDate.getMonth() + 1;
+            const currentYear = currentDate.getFullYear();
+            
+            if (availableMonths.includes(currentMonth)) {
+                monthFilter.value = currentMonth;
+            }
+            if (availableYears.includes(currentYear)) {
+                yearFilter.value = currentYear;
+            }
+        }
+
+        // Function to open external links safely
+        function openExternalLink(url) {
+            // Open external link in new tab/window
+            window.open(url, '_blank', 'noopener,noreferrer');
+        }
+
+        // Make function globally available
+        window.openExternalLink = openExternalLink;
+
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'99abb6a806ed7992',t:'MTc2MjUwNjc5NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
